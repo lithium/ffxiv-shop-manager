@@ -1,0 +1,12 @@
+cmake_minimum_required(VERSION 3.16)
+
+project(ffxiv-shop-manager LANGUAGES C)
+
+add_executable(ffxiv-shop-manager main.c
+)
+
+include(GNUInstallDirs)
+install(TARGETS ffxiv-shop-manager
+    LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR}
+    RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
+)
