@@ -12,11 +12,11 @@
 #define ALLOCATOR_LIBC_IMPLEMENTATION
 #include "allocator.h"
 
+#define STRUCT_STRING_IMPLEMENTATION
+#include "struct_string.h"
+
 #define STRHASHMAP_IMPLEMENTATION
 #include "strhashmap.h"
-
-
-
 
 
 
@@ -27,17 +27,17 @@ struct bar {
 void foo()
 {
     struct strhashmap table;
-    struct bar baz = {.key = string_literal("baz"), .value = 42};
-    struct bar quux = {.key = string_literal("quux"), .value = 55};
+    struct bar baz = {.key = struct_string("baz"), .value = 42};
+    struct bar quux = {.key = struct_string("quux"), .value = 55};
 
     strhashmap_create(&table, 10, kLibcAllocator);
     strhashmap_put(&table, baz.key, &baz);
     strhashmap_put(&table, quux.key, &quux);
 
 
-    struct bar *b = (struct bar *)strhashmap_get(&table, string_literal("baz"));
-    struct bar *q = (struct bar *)strhashmap_get(&table, string_literal("quux"));
-    struct bar *nonexistent = strhashmap_get(&table, string_literal("wakka"));
+    struct bar *b = (struct bar *)strhashmap_get(&table, struct_string("baz"));
+    struct bar *q = (struct bar *)strhashmap_get(&table, struct_string("quux"));
+    struct bar *nonexistent = strhashmap_get(&table, struct_string("wakka"));
     unsigned huhhhh = 42;
 }
 
