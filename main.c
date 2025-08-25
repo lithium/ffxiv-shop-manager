@@ -8,92 +8,13 @@
 
 
 
-// string
-struct string {
-    const char *data;
-    int size;
-};
-#define string_literal(S)  ((struct string){.data=(S), .size=sizeof(S)-1})
 
-struct stringbuf {
-    char *data;
-    int size;
-    int capacity;
-};
+#define ALLOCATOR_LIBC_IMPLEMENTATION
+#include "allocator.h"
 
+#define STRHASHMAP_IMPLEMENTATION
+#include "strhashmap.h"
 
-
-// allocator
-struct allocator {
-    void *user_data;
-    void *(*allocate)(struct allocator *self, size_t size);
-};
-
-
-#include <stdlib.h>
-void *allocator_libc_malloc(struct allocator *self, size_t size)
-{
-    return malloc(size);
-}
-
-struct allocator kLibcAllocator = {
-    .user_data = NULL,
-    .allocate = allocator_libc_malloc
-};
-
-
-
-// strhashmap
-struct strhashmap {
-    size_t size;
-    size_t capacity;
-    void **buckets;
-    struct allocator allocator;
-};
-
-void strhashmap_create(struct strhashmap *map, size_t capacity, struct allocator allocator);
-void *strhashmap_get(struct strhashmap *map, struct string key);
-void strhashmap_put(struct strhashmap *map, struct string key, void *value);
-size_t strhashmap_hashfn(struct string key);
-
-
-size_t strhashmap_hashfn(struct string key)
-{
-    const size_t BASE = 0x811c9dc5;
-    const size_t PRIME = 0x01000193;
-    size_t hash = BASE;
-    for (size_t i=0; i < key.size; i++) {
-        unsigned char v = key.data[i];
-        hash ^= v;
-        hash *= PRIME;
-    }
-    return hash;
-}
-
-#include <string.h>
-void strhashmap_create(struct strhashmap *map, size_t capacity, struct allocator allocator)
-{
-    map->capacity = capacity;
-    map->size = 0;
-    map->allocator = allocator;
-
-    size_t size = capacity * sizeof(void*);
-    map->buckets = allocator.allocate(&allocator, size);
-    memset(map->buckets, 0, size);
-}
-
-void *strhashmap_get(struct strhashmap *map, struct string key)
-{
-    size_t hashed = strhashmap_hashfn(key) % map->capacity;
-    return map->buckets[hashed];
-}
-
-void strhashmap_put(struct strhashmap *map, struct string key, void *value)
-{
-    size_t hashed = strhashmap_hashfn(key) % map->capacity;
-    map->buckets[hashed] = value;
-    map->size += 1;
-}
 
 
 

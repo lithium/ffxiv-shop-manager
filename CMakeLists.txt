@@ -3,6 +3,9 @@ cmake_minimum_required(VERSION 3.16)
 project(ffxiv-shop-manager LANGUAGES C)
 
 add_executable(ffxiv-shop-manager main.c
+    struct_string.h
+    allocator.h
+    strhashmap.h
 )
 
 include(GNUInstallDirs)
