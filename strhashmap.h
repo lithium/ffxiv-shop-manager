@@ -20,6 +20,7 @@ struct strhashmap {
 };
 
 void strhashmap_create(struct strhashmap *map, ptrdiff_t capacity, struct allocator allocator);
+void strhashmap_destroy(struct strhashmap *map);
 void *strhashmap_get(struct strhashmap *map, struct string key);
 void strhashmap_put(struct strhashmap *map, struct string key, void *value);
 ptrdiff_t strhashmap_hashfn(struct string key);
@@ -54,6 +55,11 @@ void strhashmap_create(struct strhashmap *map, ptrdiff_t capacity, struct alloca
     size_t amount = capacity * sizeof(struct strhashmap_entry);
     map->entries = allocator.allocate(&allocator, amount);
     memset(map->entries, 0, amount);
+}
+void strhashmap_destroy(struct strhashmap *map)
+{
+    if (!map) return;
+    map->allocator.free(map->entries);
 }
 
 // linear probe closed address
