@@ -16,6 +16,6 @@ void arena_create(struct arena *arena, ptrdiff_t capacity, struct allocator *all
 void arena_destroy(struct arena *arena);
 void *arena_alloc(struct arena *arena, ptrdiff_t size, ptrdiff_t count);
 
-#define arena_new(arena, type, count) ((type) *)arena_alloc((arena), sizeof(type), (count))
+#define arena_new(arena, type, count) (type *)arena_alloc(arena, sizeof(type), (count))
 
 #endif

@@ -1,5 +1,7 @@
 #include "arena.h"
 
+#include <string.h> // memset
+
 void arena_create(struct arena *arena, ptrdiff_t capacity, struct allocator *allocator)
 {
     arena->capacity = capacity;

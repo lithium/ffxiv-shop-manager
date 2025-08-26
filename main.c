@@ -43,16 +43,28 @@ int main()
     struct arena scratch = {0};
     arena_create(&scratch, 0x1000, &kLibcAllocator); //4k
 
+    struct arena arena_perm = {0};
+    arena_create(&arena_perm, 0x1000000, &kLibcAllocator); // 16m
+
     struct ringbuffer buffer = {0};
     ringbuffer_create(&buffer, 0x4000, &kLibcAllocator); //16k
+    #define CHUNK_SIZE 4096
+
+    struct strhashmap version_map = {0};
+    strhashmap_create(&version_map, 100, &kLibcAllocator);
 
     int fd = open("/home/wiggins/src/ffxiv-shop-manager/.xiv-cache/ExVersion.csv", O_RDONLY);
     bool bytes_available = true;
     while (bytes_available) {
-        ssize_t bytes_read = ringbuffer_read_into(&buffer, fd, 4096);
+        ssize_t bytes_read = ringbuffer_read_into(&buffer, fd, CHUNK_SIZE);
         if (bytes_read < 1) {
             bytes_available = false;
             break;
+        }
+
+        for (unsigned lines_to_skip = 3; lines_to_skip > 0; lines_to_skip--) {
+            ssize_t l = ringbuffer_find_byte(&buffer, '\n');
+            ringbuffer_advance(&buffer, l);
         }
 
         char *scratch_sp = scratch.sp;
@@ -72,37 +84,36 @@ int main()
             };
             ringbuffer_copy_from(&buffer, (void*)line.data, line.size);
 
-            write(1, line.data, line.size);
+            struct ExVersion *version = arena_new(&arena_perm, struct ExVersion, 1);
+            struct string s = line;
+
+            struct string delim = struct_string(",");
+            struct string id = string_token(&s, delim);
+            struct string name = string_token(&s, delim);
+
+            version->id = *string_copyto(&arena_perm, id);
+            version->name = *string_copyto(&arena_perm, name);
+            strhashmap_put(&version_map, version->id, version);
+        }
+    }
+
+    // find all entries in hashmap
+    for (ptrdiff_t i=0, c=0; c < version_map.size && i < version_map.capacity; i++) {
+        struct strhashmap_entry *e = version_map.entries + i;
+
+        if (e->key.data) {
+            c++;
+            struct ExVersion *version = (struct ExVersion *)e->value;
+            write(1, ".id=", 4);
+            write(1, version->id.data, version->id.size);
+            write(1, " .name=", 7);
+            write(1, version->name.data, version->name.size);
             write(1, "\n", 1);
         }
     }
 
-
-    // struct string msg = struct_string("Hello World!\n");
-    // write(1, msg.data, msg.size);
     return 0;
 }
 
-
-struct bar {
-    struct string key;
-    unsigned value;
-};
-void foo()
-{
-    struct strhashmap table;
-    struct bar baz = {.key = struct_string("baz"), .value = 42};
-    struct bar quux = {.key = struct_string("quux"), .value = 55};
-
-    strhashmap_create(&table, 10, &kLibcAllocator);
-    strhashmap_put(&table, baz.key, &baz);
-    strhashmap_put(&table, quux.key, &quux);
-
-
-    struct bar *b = (struct bar *)strhashmap_get(&table, struct_string("baz"));
-    struct bar *q = (struct bar *)strhashmap_get(&table, struct_string("quux"));
-    struct bar *nonexistent = strhashmap_get(&table, struct_string("wakka"));
-    unsigned huhhhh = 42;
-}
 
 

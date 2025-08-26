@@ -21,6 +21,7 @@ void ringbuffer_create(struct ringbuffer *buf, ptrdiff_t capacity, struct alloca
 void ringbuffer_destroy(struct ringbuffer *buf);
 void ringbuffer_reset(struct ringbuffer *buf);
 
+void ringbuffer_advance(struct ringbuffer *buf, ptrdiff_t amount);
 ptrdiff_t ringbuffer_available(struct ringbuffer *buf);
 ssize_t ringbuffer_find_byte(struct ringbuffer *buf, uint8_t c);
 

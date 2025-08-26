@@ -30,6 +30,14 @@ ptrdiff_t ringbuffer_available(struct ringbuffer *buf) {
     return buf->capacity - (buf->tail - buf->head);
 }
 
+void ringbuffer_advance(struct ringbuffer *buf, ptrdiff_t amount) {
+    if (buf->head < buf->tail) {
+        buf->head += MIN(amount, buf->tail - buf->head) + 1;
+    } else {
+        buf->head = buf->data + (amount - (buf->head - buf->data)) + 1;
+    }
+}
+
 ssize_t ringbuffer_find_byte(struct ringbuffer *buf, uint8_t c)
 {
     uint8_t *p = NULL;
