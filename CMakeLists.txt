@@ -9,6 +9,11 @@ add_executable(ffxiv-shop-manager main.c
     struct_string.c
     strhashmap.c
     allocator_libc_impl.c
+    ringbuffer.h
+    ringbuffer.c
+    allocator_libc.h
+    arena.h
+    arena.c
 )
 
 include(GNUInstallDirs)

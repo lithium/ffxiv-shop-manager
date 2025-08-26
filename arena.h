@@ -1,0 +1,21 @@
+#ifndef ARENA_H
+#define ARENA_H
+
+#include <stddef.h>
+
+#include "allocator.h"
+
+struct arena {
+    ptrdiff_t capacity;
+    char *base;
+    char *sp;
+    struct allocator *allocator;
+};
+
+void arena_create(struct arena *arena, ptrdiff_t capacity, struct allocator *allocator);
+void arena_destroy(struct arena *arena);
+void *arena_alloc(struct arena *arena, ptrdiff_t size, ptrdiff_t count);
+
+#define arena_new(arena, type, count) ((type) *)arena_alloc((arena), sizeof(type), (count))
+
+#endif

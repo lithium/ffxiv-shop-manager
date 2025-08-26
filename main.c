@@ -1,16 +1,87 @@
 
 #include <fcntl.h>
 #include <unistd.h>
+#include <stdbool.h>
 
 
 
 
-#define ALLOCATOR_LIBC_IMPLEMENTATION
-#include "allocator.h"
+#include "allocator_libc.h"
 
 #include "struct_string.h"
 #include "strhashmap.h"
 
+#include "ringbuffer.h"
+#include "arena.h"
+
+struct ExVersion {
+    struct string id;
+    struct string name;
+};
+
+
+
+
+int main()
+{
+
+    /*
+     *   - fill ring buffer with next chunk
+     *   - find index of first \n in ringbuffer
+     *   - allocate space in scratch arena for line
+     *   - copy line out of ringbuffer into scratch arena
+     *
+     *   - allocate space in perm arena for struct
+     *   - parse csv line into a struct
+     *   	- copy used fields out of scratch arena into perm arena
+     *   	- store struct records in perm arena
+     *
+     *   - reset scratch arena
+     *   - process all lines in buffer, process all chunks in file
+     */
+
+    struct arena scratch = {0};
+    arena_create(&scratch, 0x1000, &kLibcAllocator); //4k
+
+    struct ringbuffer buffer = {0};
+    ringbuffer_create(&buffer, 0x4000, &kLibcAllocator); //16k
+
+    int fd = open("/home/wiggins/src/ffxiv-shop-manager/.xiv-cache/ExVersion.csv", O_RDONLY);
+    bool bytes_available = true;
+    while (bytes_available) {
+        ssize_t bytes_read = ringbuffer_read_into(&buffer, fd, 4096);
+        if (bytes_read < 1) {
+            bytes_available = false;
+            break;
+        }
+
+        char *scratch_sp = scratch.sp;
+        bool lines_available = true;
+        while (lines_available) {
+            scratch.sp = scratch_sp; // reset scratch arena
+
+            ssize_t line_length = ringbuffer_find_byte(&buffer, '\n');
+            if (line_length < 1) {
+                lines_available = false;
+                break;
+            }
+
+            struct string line = {
+                .data = arena_alloc(&scratch, sizeof(char), line_length),
+                .size = line_length
+            };
+            ringbuffer_copy_from(&buffer, (void*)line.data, line.size);
+
+            write(1, line.data, line.size);
+            write(1, "\n", 1);
+        }
+    }
+
+
+    // struct string msg = struct_string("Hello World!\n");
+    // write(1, msg.data, msg.size);
+    return 0;
+}
 
 
 struct bar {
@@ -34,42 +105,4 @@ void foo()
     unsigned huhhhh = 42;
 }
 
-
-
-struct ExVersion {
-    struct string id;
-    struct string name;
-};
-
-
-
-
-int main()
-{
-    const ptrdiff_t bufsize = 4096;
-    uint8_t buffer[bufsize];
-    int fd = open("/home/wiggins/src/ffxiv-shop-manager/.xiv-cache/ExVersion.csv", O_RDONLY);
-
-
-    /*
-     *   - fill ring buffer with next chunk
-     *   - find index of first \n in ringbuffer
-     *   - allocate space in scratch arena for line
-     *   - copy line out of ringbuffer into scratch arena
-     *
-     *   - allocate space in perm arena for struct
-     *   - parse csv line into a struct
-     *   	- copy used fields out of scratch arena into perm arena
-     *   	- store struct records in perm arena
-     *
-     *   - reset scratch arena
-     *   - process all lines in buffer, process all chunks in file
-     */
-
-
-    foo();
-    struct string msg = struct_string("Hello World!\n");
-    write(1, msg.data, msg.size);
-    return 0;
-}
 

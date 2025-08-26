@@ -1,10 +1,7 @@
 #ifndef STRHASHMAP_H
 #define STRHASHMAP_H
 
-#undef ALLOCATOR_LIBC_IMPLEMENTATION
 #include "allocator.h"
-
-#undef STRUCT_STRING_IMPLEMENTATION
 #include "struct_string.h"
 
 struct strhashmap_entry {
