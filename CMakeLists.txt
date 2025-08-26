@@ -6,6 +6,9 @@ add_executable(ffxiv-shop-manager main.c
     struct_string.h
     allocator.h
     strhashmap.h
+    struct_string.c
+    strhashmap.c
+    allocator_libc_impl.c
 )
 
 include(GNUInstallDirs)
