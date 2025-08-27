@@ -1,8 +1,8 @@
 cmake_minimum_required(VERSION 3.16)
 
-project(ffxiv-shop-manager LANGUAGES C)
+project(ffxiv-shop-manager)
 
-add_executable(ffxiv-shop-manager main.c
+add_executable(ffxiv-shop-manager main.cpp
     struct_string.h
     allocator.h
     strhashmap.h
