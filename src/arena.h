@@ -1,5 +1,4 @@
-#ifndef ARENA_H
-#define ARENA_H
+#pragma once
 
 #include <stddef.h>
 
@@ -17,5 +16,3 @@ void arena_destroy(struct arena *arena);
 void *arena_alloc(struct arena *arena, ptrdiff_t size, ptrdiff_t count);
 
 #define arena_new(arena, type, count) (type *)arena_alloc(arena, sizeof(type), (count))
-
-#endif

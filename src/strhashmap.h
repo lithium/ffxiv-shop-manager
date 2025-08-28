@@ -1,5 +1,4 @@
-#ifndef STRHASHMAP_H
-#define STRHASHMAP_H
+#pragma once
 
 #include "allocator.h"
 #include "struct_string.h"
@@ -21,9 +20,3 @@ void strhashmap_destroy(struct strhashmap *map);
 void *strhashmap_get(struct strhashmap *map, struct string key);
 void strhashmap_put(struct strhashmap *map, struct string key, void *value);
 ptrdiff_t strhashmap_hashfn(struct string key);
-
-
-#endif // STRHASHMAP_H
-
-
-

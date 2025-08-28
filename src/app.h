@@ -1,5 +1,4 @@
-#ifndef APP_H
-#define APP_H
+#pragma once
 
 #include <SDL3/SDL.h>
 #include <stddef.h>
@@ -32,5 +31,3 @@ struct screen {
 void app_initialize(struct app *app, struct screen *screens, ptrdiff_t screen_count);
 void app_change_screen(struct app *app, unsigned screen_idx);
 void app_dispatch_frame(struct app *app);
-
-#endif // APP_H

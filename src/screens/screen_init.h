@@ -1,5 +1,4 @@
-#ifndef SCREEN_INIT_H
-#define SCREEN_INIT_H
+#pragma once
 
 #include "../app.h"
 
@@ -12,5 +11,3 @@
 void screen_init_frame(struct app *app);
 void screen_init_setup(struct app *app);
 void screen_init_shutdown(struct app *app);
-
-#endif

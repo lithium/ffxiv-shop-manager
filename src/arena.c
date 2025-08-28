@@ -5,7 +5,7 @@
 void arena_create(struct arena *arena, ptrdiff_t capacity, struct allocator *allocator)
 {
     arena->capacity = capacity;
-    arena->base = allocator->allocate(allocator, capacity);
+    arena->base = allocator_alloc(allocator, capacity);
     arena->sp = arena->base;
 }
 
@@ -13,7 +13,7 @@ void arena_destroy(struct arena *arena)
 {
     if (!arena) return;
     if (arena->base && arena->allocator) {
-        arena->allocator->free(arena->allocator, arena->base, arena->capacity);
+        allocator_free(arena->allocator, arena->base, arena->capacity);
         arena->sp = arena->base = NULL;
         arena->capacity = 0;
     }

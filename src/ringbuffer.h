@@ -1,5 +1,4 @@
-#ifndef RINGBUF_H
-#define RINGBUF_H
+#pragma once
 
 #include <stdint.h>
 #include <stddef.h>
@@ -29,5 +28,3 @@ ssize_t ringbuffer_find_byte(struct ringbuffer *buf, uint8_t c);
 void ringbuffer_copy_from(struct ringbuffer *buf, void *dest, ptrdiff_t n);
 ssize_t ringbuffer_read_into(struct ringbuffer *buf, int fd, ptrdiff_t n);
 // void ringbuffer_write_from(struct ringbuffer *buf, int fd, ptrdiff_t n);
-
-#endif // RINGBUF_H

@@ -8,10 +8,10 @@ add_executable(ffxiv-shop-manager main.cpp
     strhashmap.h
     struct_string.c
     strhashmap.c
-    allocator_libc_impl.c
+    allocator_impl_libc.c
     ringbuffer.h
     ringbuffer.c
-    allocator_libc.h
+    allocator_impl_libc.h
     arena.h
     arena.c
     app.cpp

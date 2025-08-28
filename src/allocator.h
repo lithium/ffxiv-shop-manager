@@ -1,15 +1,12 @@
-#ifndef ALLOCATOR_H
-#define ALLOCATOR_H
+#pragma once
 
 #include <stddef.h>
 
-
 struct allocator {
-    void *user_data;
-    void *(*allocate)(struct allocator *self, size_t size);
-    void (*free)(struct allocator *self, void *ptr, size_t size);
-    void *(*reallocate)(struct allocator *self, void *ptr, size_t size);
+    void *(*allocate)(size_t size, void *ctx);
+    void (*free)(void *ptr, size_t size, void *ctx);
+    void *ctx;
 };
 
-
-#endif // ALLOCATOR_H
+#define allocator_alloc(allocator, size) ((allocator)->allocate((size), (allocator)->ctx))
+#define allocator_free(allocator, ptr, size) ((allocator)->free((ptr), (size), (allocator)->ctx))

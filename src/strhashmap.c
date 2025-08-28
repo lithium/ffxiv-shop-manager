@@ -21,13 +21,13 @@ void strhashmap_create(struct strhashmap *map, ptrdiff_t capacity, struct alloca
     map->allocator = allocator;
 
     size_t amount = capacity * sizeof(struct strhashmap_entry);
-    map->entries = allocator->allocate(allocator, amount);
+    map->entries = allocator_alloc(allocator, amount);
     memset(map->entries, 0, amount);
 }
 void strhashmap_destroy(struct strhashmap *map)
 {
     if (!map) return;
-    map->allocator->free(map->allocator, map->entries, map->capacity * sizeof(struct strhashmap_entry));
+    allocator_free(map->allocator, map->entries, map->capacity * sizeof(struct strhashmap_entry));
 }
 
 // linear probe closed address
