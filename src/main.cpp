@@ -8,61 +8,53 @@
 
 #include <unistd.h>
 #define printerr(S) write(2, (S), sizeof(S))
-#define print(S)  write(1, (S), sizeof(S))
 
 
 #define WINDOW_WIDTH 1280
 #define WINDOW_HEIGHT 780
 
-struct app {
-    SDL_Window *window;
-    SDL_Renderer *renderer;
-    bool running;
-};
+#include "app.h"
 
-bool setup(struct app *app);
-void shutdown(struct app *app);
-void frame(struct app *);
+static bool setup(struct app *app);
+static void shutdown(struct app *app);
+
+#include "screens/screen_init.h"
+
+
+// should be in enum app_state order
+static struct screen screens[] = {
+    { // kAppState_Init
+        .setup = screen_init_setup,
+        .frame = screen_init_frame,
+        .shutdown = screen_init_shutdown,
+    },
+};
+static struct app app = {0};
+
+
+#define countof(a)   (sizeof(a) / sizeof(*(a)))
+
 
 int main(int, char **)
 {
-    struct app app = {0};
+    app.window_width = WINDOW_WIDTH;
+    app.window_height = WINDOW_HEIGHT;
+    app_initialize(&app, screens, countof(screens));
+
     if (!setup(&app)) {
         return -1;
     }
 
     app.running = true;
+
+    // start state
+    app.screens[0].setup(&app);
+
     while (app.running) {
-        frame(&app);
+        app_dispatch_frame(&app);
     }
 
     shutdown(&app);
-}
-
-
-void frame(struct app *app)
-{
-    SDL_Event event;
-    while (SDL_PollEvent(&event)) {
-        ImGui_ImplSDL3_ProcessEvent(&event);
-        if (event.type == SDL_EVENT_QUIT) {
-            app->running = false;
-        }
-    }
-
-    ImGui_ImplSDLRenderer3_NewFrame();
-    ImGui_ImplSDL3_NewFrame();
-    ImGui::NewFrame();
-
-    ImGui::Begin("Hello");
-    ImGui::Text("Hello, Man.");
-    ImGui::End();
-
-    ImGui::Render();
-    SDL_SetRenderDrawColor(app->renderer, 0,0,0,255);
-    SDL_RenderClear(app->renderer);
-    ImGui_ImplSDLRenderer3_RenderDrawData(ImGui::GetDrawData(), app->renderer);
-    SDL_RenderPresent(app->renderer);
 }
 
 

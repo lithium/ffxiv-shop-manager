@@ -14,10 +14,15 @@ add_executable(ffxiv-shop-manager main.cpp
     allocator_libc.h
     arena.h
     arena.c
+    app.cpp
+    app.h
+    screens/screen_init.h
+    screens/screen_init.cpp
 )
 target_link_libraries(ffxiv-shop-manager
     PRIVATE
     SDL3::SDL3
+    SDL3_image::SDL3_image
     imgui
 )
 
