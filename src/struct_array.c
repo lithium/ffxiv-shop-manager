@@ -41,8 +41,7 @@ struct vec3 {
 
 static void usage()
 {
-    struct arena scratch = {0};
-    arena_create(&scratch, 0x1000, kLibcAllocator);
+    struct arena scratch = struct_arena(0x1000, kLibcAllocator);
     struct allocator allocator = {0};
     arena_allocator_init(&allocator, &scratch);
 

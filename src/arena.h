@@ -11,10 +11,14 @@ struct arena {
     struct allocator *allocator;
 };
 
-void arena_create(struct arena *arena, ptrdiff_t capacity, struct allocator *allocator);
-void arena_destroy(struct arena *arena);
+struct arena struct_arena(ptrdiff_t capacity, struct allocator *allocator);
+void arena_init(struct arena *arena, ptrdiff_t capacity, struct allocator *allocator);
+void arena_cleanup(struct arena *arena);
 void *arena_alloc(struct arena *arena, ptrdiff_t size, ptrdiff_t count);
 
 #define arena_new(arena, type, count) (type *)arena_alloc(arena, sizeof(type), (count))
 
 struct allocator *arena_allocator_init(struct allocator *allocator, struct arena *arena);
+
+
+

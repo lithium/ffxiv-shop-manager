@@ -1,6 +1,6 @@
 #include "arena.h"
 
-void arena_create(struct arena *arena, ptrdiff_t capacity, struct allocator *allocator)
+void arena_init(struct arena *arena, ptrdiff_t capacity, struct allocator *allocator)
 {
     arena->capacity = capacity;
     arena->allocator = allocator;
@@ -8,7 +8,14 @@ void arena_create(struct arena *arena, ptrdiff_t capacity, struct allocator *all
     arena->sp = arena->base;
 }
 
-void arena_destroy(struct arena *arena)
+struct arena struct_arena(ptrdiff_t capacity, struct allocator *allocator)
+{
+    struct arena ret = {0};
+    arena_init(&ret, capacity, allocator);
+    return ret;
+}
+
+void arena_cleanup(struct arena *arena)
 {
     if (!arena) return;
     if (arena->base && arena->allocator) {
