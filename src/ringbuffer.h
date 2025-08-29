@@ -5,6 +5,8 @@
 #include <sys/types.h>
 
 #include "allocator.h"
+#include "arena.h"
+#include "struct_string.h"
 
 
 struct ringbuffer {
@@ -28,3 +30,6 @@ ssize_t ringbuffer_find_byte(struct ringbuffer *buf, uint8_t c);
 void ringbuffer_copy_from(struct ringbuffer *buf, void *dest, ptrdiff_t n);
 ssize_t ringbuffer_read_into(struct ringbuffer *buf, int fd, ptrdiff_t n);
 // void ringbuffer_write_from(struct ringbuffer *buf, int fd, ptrdiff_t n);
+
+struct string ringbuffer_readline(struct ringbuffer *buf, struct arena *arena);
+struct string ringbuffer_available_space(struct ringbuffer *buf, ptrdiff_t n);

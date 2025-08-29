@@ -88,6 +88,15 @@ void ringbuffer_copy_from(struct ringbuffer *buf, void *dest, ptrdiff_t n)
     }
 }
 
+struct string ringbuffer_available_space(struct ringbuffer *buf, ptrdiff_t n)
+{
+    struct string ret = {
+        .data = buf->tail,
+        .size = buf->capacity - (buf->tail - buf->data),
+    };
+    return ret;
+}
+
 ssize_t ringbuffer_read_into(struct ringbuffer *buf, int fd, ptrdiff_t n)
 {
     if (n > buf->capacity) {
@@ -111,4 +120,20 @@ ssize_t ringbuffer_read_into(struct ringbuffer *buf, int fd, ptrdiff_t n)
 
         return end_count + start_count;
     }
+}
+
+
+struct string ringbuffer_readline(struct ringbuffer *buf, struct arena *arena)
+{
+    struct string line = {
+        .data = NULL,
+        .size = 0
+    };
+    ssize_t len = ringbuffer_find_byte(buf, '\n');
+    if (len > 0) {
+        line.data = arena_alloc(arena, sizeof(char), len);
+        line.size = len;
+        ringbuffer_copy_from(buf, (void*)line.data, line.size);
+    };
+    return line;
 }

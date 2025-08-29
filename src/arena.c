@@ -1,10 +1,9 @@
 #include "arena.h"
 
-#include <string.h> // memset
-
 void arena_create(struct arena *arena, ptrdiff_t capacity, struct allocator *allocator)
 {
     arena->capacity = capacity;
+    arena->allocator = allocator;
     arena->base = allocator_alloc(allocator, capacity);
     arena->sp = arena->base;
 }
@@ -28,6 +27,25 @@ void *arena_alloc(struct arena *arena, ptrdiff_t size, ptrdiff_t count)
     }
     void *p = arena->sp;
     arena->sp += amount;
-    memset(p, 0, amount);
     return p;
+}
+
+
+
+void *arena_allocator_allocate(size_t size, void *ctx)
+{
+    struct arena *arena = (struct arena *)ctx;
+    return arena_alloc(arena, size, 1);
+}
+void arena_allocator_free(void *ptr, size_t size, void *ctx)
+{
+    //nop
+}
+
+struct allocator *arena_allocator_init(struct allocator *allocator, struct arena *arena)
+{
+    allocator->allocate = arena_allocator_allocate;
+    allocator->free = arena_allocator_free;
+    allocator->ctx = arena;
+    return allocator;
 }

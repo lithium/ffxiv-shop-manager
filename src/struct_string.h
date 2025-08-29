@@ -22,5 +22,3 @@ struct string string_token(struct string *s, struct string delim);
 
 
 struct string *string_copyto(struct arena *arena, struct string s);
-
-
