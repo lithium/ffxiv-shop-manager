@@ -20,5 +20,9 @@ bool string_equals(struct string a, struct string b);
 
 struct string string_token(struct string *s, struct string delim);
 
+ptrdiff_t string_char(struct string *s, char c);
+ptrdiff_t string_char_escaped(struct string *s, char c, char escape);
+
+struct string string_advance(struct string *s, ptrdiff_t n);
 
 struct string *string_copyto(struct arena *arena, struct string s);

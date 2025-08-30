@@ -18,8 +18,9 @@ struct ringbuffer {
 };
 
 
-void ringbuffer_create(struct ringbuffer *buf, ptrdiff_t capacity, struct allocator *allocator);
-void ringbuffer_destroy(struct ringbuffer *buf);
+struct ringbuffer ringbuffer_create(ptrdiff_t capacity, struct allocator *allocator);
+void ringbuffer_init(struct ringbuffer *buf, ptrdiff_t capacity, struct allocator *allocator);
+void ringbuffer_cleanup(struct ringbuffer *buf);
 void ringbuffer_reset(struct ringbuffer *buf);
 
 void ringbuffer_advance(struct ringbuffer *buf, ptrdiff_t amount);

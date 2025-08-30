@@ -6,9 +6,10 @@ void arena_init(struct arena *arena, ptrdiff_t capacity, struct allocator *alloc
     arena->allocator = allocator;
     arena->base = allocator_alloc(allocator, capacity);
     arena->sp = arena->base;
+    arena_allocator_init(&(arena->as_allocator), arena);
 }
 
-struct arena struct_arena(ptrdiff_t capacity, struct allocator *allocator)
+struct arena arena_create(ptrdiff_t capacity, struct allocator *allocator)
 {
     struct arena ret = {0};
     arena_init(&ret, capacity, allocator);
@@ -55,4 +56,9 @@ struct allocator *arena_allocator_init(struct allocator *allocator, struct arena
     allocator->free = arena_allocator_free;
     allocator->ctx = arena;
     return allocator;
+}
+
+struct allocator *arena_allocator(struct arena *arena)
+{
+    return &(arena->as_allocator);
 }

@@ -34,6 +34,7 @@ void *array_ensure_capacity(void *a, size_t additional_length, size_t member_siz
 }
 
 
+/*
 #include "arena.h"
 struct vec3 {
     float x,y,z;
@@ -41,7 +42,7 @@ struct vec3 {
 
 static void usage()
 {
-    struct arena scratch = struct_arena(0x1000, kLibcAllocator);
+    struct arena scratch = arena_create(0x1000, kLibcAllocator);
     struct allocator allocator = {0};
     arena_allocator_init(&allocator, &scratch);
 
@@ -54,3 +55,4 @@ static void usage()
     array_append(vertices, b);
     array_append(vertices, c);
 }
+*/

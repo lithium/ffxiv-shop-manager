@@ -4,15 +4,21 @@
 #include <unistd.h>  // read
 #include <sys/param.h>    // MIN
 
-void ringbuffer_create(struct ringbuffer *buf, ptrdiff_t capacity, struct allocator *allocator)
+void ringbuffer_init(struct ringbuffer *buf, ptrdiff_t capacity, struct allocator *allocator)
 {
     buf->capacity = capacity;
     buf->allocator = allocator;
     buf->data = allocator_alloc(allocator, capacity * sizeof(uint8_t));
     ringbuffer_reset(buf);
 }
+struct ringbuffer ringbuffer_create(ptrdiff_t capacity, struct allocator *allocator)
+{
+    struct ringbuffer buf = {0};
+    ringbuffer_init(&buf, capacity, allocator);
+    return buf;
+}
 
-void ringbuffer_destroy(struct ringbuffer *buf)
+void ringbuffer_cleanup(struct ringbuffer *buf)
 {
     if (!buf) return;
     allocator_free(buf->allocator, buf->data, buf->capacity * sizeof(uint8_t));

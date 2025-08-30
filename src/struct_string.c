@@ -60,3 +60,39 @@ struct string *string_copyto(struct arena *arena, struct string s)
     memcpy(ret->data, s.data, s.size);
     return ret;
 }
+
+ptrdiff_t string_char(struct string *s, char c)
+{
+    for (ptrdiff_t i = 0; i < s->size; i++) {
+        if (s->data[i] == c)
+            return i;
+    }
+    return -1;
+}
+ptrdiff_t string_char_escaped(struct string *s, char c, char escape)
+{
+    for (ptrdiff_t i = 0; i < s->size; i++) {
+        if (s->data[i] == escape && i < s->size-1 && s->data[i+1] == c) {
+            i += 1;  // escaped, skip
+        }
+        else if (s->data[i] == c)
+            return i;
+    }
+    return -1;
+}
+
+struct string string_advance(struct string *s, ptrdiff_t n)
+{
+    if (n > s->size) {
+        struct string empty = {
+            .data = NULL,
+            .size = 0,
+        };
+        return empty;
+    }
+    struct string ret = {
+        .data = s->data + n,
+        .size = s->size - n,
+    };
+    return ret;
+}

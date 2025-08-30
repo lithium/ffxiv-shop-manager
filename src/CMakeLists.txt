@@ -18,9 +18,10 @@ add_executable(ffxiv-shop-manager main.cpp
     app.h
     screens/screen_init.h
     screens/screen_init.cpp
-    csv_parser.c
+    csv_reader.c
     struct_array.c
     struct_array.h
+    csv_reader.h
 )
 target_link_libraries(ffxiv-shop-manager
     PRIVATE
