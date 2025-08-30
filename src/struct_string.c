@@ -1,9 +1,9 @@
 #include "struct_string.h"
 
-ptrdiff_t string_comparen(struct string a, struct string b, ptrdiff_t n)
+signed string_comparen(struct string a, struct string b, size_t n)
 {
-    for (ptrdiff_t i=0; i < n; i++) {
-        ptrdiff_t d = a.data[i] - b.data[i];
+    for (size_t i=0; i < n; i++) {
+        signed d = a.data[i] - b.data[i];
         if (d != 0) {
             return d;
         }
@@ -11,12 +11,12 @@ ptrdiff_t string_comparen(struct string a, struct string b, ptrdiff_t n)
     return 0;
 
 }
-ptrdiff_t string_compare(struct string a, struct string b)
+signed string_compare(struct string a, struct string b)
 {
-    if (a.size != b.size)
-        return a.size - b.size;
+    if (a.length != b.length)
+        return a.length - b.length;
 
-    return string_comparen(a, b, a.size);
+    return string_comparen(a, b, a.length);
 }
 bool string_equals(struct string a, struct string b)
 {
@@ -25,30 +25,30 @@ bool string_equals(struct string a, struct string b)
 
 struct string string_token(struct string *s, struct string delim)
 {
-    ptrdiff_t n = s->size - delim.size;
+    ptrdiff_t n = s->length - delim.length;
     for (ptrdiff_t i = 0; i < n; i++) {
         struct string scan = {
             .data = s->data + i,
-            .size = s->size - i,
+            .length = s->length - i,
         };
-        if (string_comparen(scan, delim, delim.size) == 0) {
+        if (string_comparen(scan, delim, delim.length) == 0) {
             // found delim
             struct string ret = {
                 .data = s->data,
-                .size = i,
+                .length = i,
             };
-            s->data += i + delim.size;
-            s->size -= i + delim.size;
+            s->data += i + delim.length;
+            s->length -= i + delim.length;
             return ret;
         }
     }
     // not found
-    return (struct string){.data = NULL, .size = 0};
+    return (struct string){.data = NULL, .length = 0};
 }
 
 ptrdiff_t string_char(struct string s, char c)
 {
-    for (ptrdiff_t i = 0; i < s.size; i++) {
+    for (ptrdiff_t i = 0; i < s.length; i++) {
         if (s.data[i] == c)
             return i;
     }
@@ -56,8 +56,8 @@ ptrdiff_t string_char(struct string s, char c)
 }
 ptrdiff_t string_char_escaped(struct string s, char c, char escape)
 {
-    for (ptrdiff_t i = 0; i < s.size; i++) {
-        if (s.data[i] == escape && i < s.size-1 && s.data[i+1] == c) {
+    for (ptrdiff_t i = 0; i < s.length; i++) {
+        if (s.data[i] == escape && i < s.length-1 && s.data[i+1] == c) {
             i += 1;  // escaped, skip
         }
         else if (s.data[i] == c)
@@ -68,16 +68,16 @@ ptrdiff_t string_char_escaped(struct string s, char c, char escape)
 
 struct string string_advance(struct string s, ptrdiff_t n)
 {
-    if (n > s.size) {
+    if (n > s.length) {
         struct string empty = {
             .data = NULL,
-            .size = 0,
+            .length = 0,
         };
         return empty;
     }
     struct string ret = {
         .data = s.data + n,
-        .size = s.size - n,
+        .length = s.length - n,
     };
     return ret;
 }

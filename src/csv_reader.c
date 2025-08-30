@@ -30,7 +30,7 @@ struct string *csv_reader_nextrow(struct csv_reader *reader, struct arena *arena
 
     while (!line.data) {
         struct string dest = ringbuffer_available_space(&(reader->ringbuf), kChunkSize);
-        size_t bytes_read = SDL_ReadIO(reader->ios, dest.data, dest.size);
+        size_t bytes_read = SDL_ReadIO(reader->ios, dest.data, dest.length);
         if (bytes_read == 0) {
             return NULL;
         }
@@ -40,19 +40,19 @@ struct string *csv_reader_nextrow(struct csv_reader *reader, struct arena *arena
 
     struct string *fields = struct_array(struct string, arena_allocator(arena));
     struct string p = line;
-    while (p.size > 0) {
+    while (p.length > 0) {
         struct string f = {0};
         if (p.data[0] == '"') {
             f.data = p.data+1;
-            f.size = string_char_escaped(p, '"', '"');
-            p = string_advance(p, 1 + f.size + 1);
-            if (p.data[p.size] == ',') {
+            f.length = string_char_escaped(p, '"', '"');
+            p = string_advance(p, 1 + f.length + 1);
+            if (p.data[p.length] == ',') {
                 p = string_advance(p, 1);
             }
         } else {
             f.data = p.data;
-            f.size = string_char(p, ',');
-            p = string_advance(p, f.size + 1);
+            f.length = string_char(p, ',');
+            p = string_advance(p, f.length + 1);
         }
         array_append(fields, f);
     }

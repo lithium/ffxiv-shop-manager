@@ -98,7 +98,7 @@ struct string ringbuffer_available_space(struct ringbuffer *buf, ptrdiff_t n)
 {
     struct string ret = {
         .data = buf->tail,
-        .size = buf->capacity - (buf->tail - buf->data),
+        .length = buf->capacity - (buf->tail - buf->data),
     };
     return ret;
 }
@@ -133,13 +133,13 @@ struct string ringbuffer_readline(struct ringbuffer *buf, struct arena *arena)
 {
     struct string line = {
         .data = NULL,
-        .size = 0
+        .length = 0
     };
     ssize_t len = ringbuffer_find_byte(buf, '\n');
     if (len > 0) {
         line.data = arena_alloc(arena, sizeof(char), len);
-        line.size = len;
-        ringbuffer_copy_from(buf, (void*)line.data, line.size);
+        line.length = len;
+        ringbuffer_copy_from(buf, (void*)line.data, line.length);
     };
     return line;
 }

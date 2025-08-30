@@ -7,13 +7,13 @@
 
 struct string {
     char *data;
-    ptrdiff_t size;
+    size_t length;
 };
-#define struct_string(S)  ((struct string){.data=(S), .size=sizeof(S)-1})
+#define struct_string(S)  ((struct string){.data=(S), .length=sizeof(S)-1})
 
 
-ptrdiff_t string_compare(struct string a, struct string b);
-ptrdiff_t string_comparen(struct string a, struct string b, ptrdiff_t n);
+signed string_compare(struct string a, struct string b);
+signed string_comparen(struct string a, struct string b, size_t n);
 bool string_equals(struct string a, struct string b);
 
 struct string string_token(struct string *s, struct string delim);

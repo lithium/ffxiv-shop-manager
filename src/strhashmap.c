@@ -5,7 +5,7 @@ ptrdiff_t strhashmap_hashfn(struct string key)
     const ptrdiff_t BASE = 0x811c9dc5;
     const ptrdiff_t PRIME = 0x01000193;
     ptrdiff_t hash = BASE;
-    for (ptrdiff_t i=0; i < key.size; i++) {
+    for (ptrdiff_t i=0; i < key.length; i++) {
         unsigned char v = key.data[i];
         hash ^= v;
         hash *= PRIME;
