@@ -15,35 +15,60 @@ int test_string_advance()
 {
     struct string base = struct_string("foo:bar:baz");
 
-    struct string p = string_advance(&base, 4);
+    struct string p = string_advance(base, 4);
     assert(p.size == 7);
     assert(memcmp(p.data, "bar:baz", p.size) == 0);
 
     // advancing to the end returns "empty" string
-    p = string_advance(&p, p.size);
+    p = string_advance(p, p.size);
     assert(p.size == 0);
     assert(p.data - base.data == base.size);
 
     // advancing past the end returns "null" string
-    p = string_advance(&p, base.size*2);
+    p = string_advance(p, base.size*2);
     assert(p.size == 0);
     assert(p.data == NULL);
     return 0;
 }
 
-
-
-#define RUN_TEST(test_func_name)    { \
-  ret = test_func_name(); \
-  if (ret) return ret; \
+int test_string_char()
+{
+    struct string match = struct_string("foo:bar");
+    ptrdiff_t offset = string_char(match, ':');
+    assert(offset == 3);
+    assert(string_char(match, 'X') == -1);
+    return 0;
 }
 
+int test_string_char_escaped()
+{
+    struct string match = struct_string("before\"\"after\"");
+    ptrdiff_t offset = string_char_escaped(match, '"', '"');
+    assert(offset == match.size - 1);
+
+    match = struct_string("\"foo\"");
+    offset = string_char_escaped(match, '"', '"');
+    assert(offset == 0);
+
+    return 0;
+}
+
+
+
+#define RUN_TEST(test_func_name) do { \
+  int test_result = test_func_name(); \
+  if (test_result) return test_result; \
+} while (0)
+
+
+#include <stdio.h>
 int main(int argc, char **argv)
 {
-    int ret = 0;
+    RUN_TEST(test_struct_string);
+    RUN_TEST(test_string_advance);
+    RUN_TEST(test_string_char);
+    RUN_TEST(test_string_char_escaped);
 
-    RUN_TEST(test_struct_string)
-    RUN_TEST(test_string_advance)
-
+    printf("All tests passed.\n");
     return 0;
 }

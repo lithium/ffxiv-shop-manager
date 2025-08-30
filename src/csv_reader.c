@@ -44,15 +44,15 @@ struct string *csv_reader_nextrow(struct csv_reader *reader, struct arena *arena
         struct string f = {0};
         if (p.data[0] == '"') {
             f.data = p.data+1;
-            f.size = string_char_escaped(&p, '"', '"');
-            p = string_advance(&p, 1 + f.size + 1);
+            f.size = string_char_escaped(p, '"', '"');
+            p = string_advance(p, 1 + f.size + 1);
             if (p.data[p.size] == ',') {
-                p = string_advance(&p, 1);
+                p = string_advance(p, 1);
             }
         } else {
             f.data = p.data;
-            f.size = string_char(&p, ',');
-            p = string_advance(&p, f.size + 1);
+            f.size = string_char(p, ',');
+            p = string_advance(p, f.size + 1);
         }
         array_append(fields, f);
     }
