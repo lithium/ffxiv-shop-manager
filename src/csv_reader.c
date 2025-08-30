@@ -106,8 +106,9 @@ static void bar() {
         }
 
         struct ExVersion version = {
-            .id = *string_copyto(&perm, row[idFieldIdx]),
-            .name = *string_copyto(&perm, row[nameFieldIdx]),
+            0
+            // .id = *string_copyto(&perm, row[idFieldIdx]),
+            // .name = *string_copyto(&perm, row[nameFieldIdx]),
         };
         array_append(versions, version);
     }

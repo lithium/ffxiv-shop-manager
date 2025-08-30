@@ -5,8 +5,6 @@
 #include <stddef.h>
 #include <math.h>
 
-#include "arena.h"
-
 struct string {
     char *data;
     ptrdiff_t size;
@@ -24,5 +22,3 @@ ptrdiff_t string_char(struct string *s, char c);
 ptrdiff_t string_char_escaped(struct string *s, char c, char escape);
 
 struct string string_advance(struct string *s, ptrdiff_t n);
-
-struct string *string_copyto(struct arena *arena, struct string s);

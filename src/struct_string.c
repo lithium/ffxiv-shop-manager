@@ -1,7 +1,5 @@
 #include "struct_string.h"
 
-#include <string.h> // memcpy
-
 ptrdiff_t string_comparen(struct string a, struct string b, ptrdiff_t n)
 {
     for (ptrdiff_t i=0; i < n; i++) {
@@ -25,7 +23,6 @@ bool string_equals(struct string a, struct string b)
     return string_compare(a, b) == 0;
 }
 
-
 struct string string_token(struct string *s, struct string delim)
 {
     ptrdiff_t n = s->size - delim.size;
@@ -47,18 +44,6 @@ struct string string_token(struct string *s, struct string delim)
     }
     // not found
     return (struct string){.data = NULL, .size = 0};
-
-
-}
-
-
-struct string *string_copyto(struct arena *arena, struct string s)
-{
-    struct string *ret = arena_new(arena, struct string, 1);
-    ret->data = arena_new(arena, char, s.size);
-    ret->size = s.size;
-    memcpy(ret->data, s.data, s.size);
-    return ret;
 }
 
 ptrdiff_t string_char(struct string *s, char c)

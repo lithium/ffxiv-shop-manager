@@ -30,6 +30,16 @@ target_link_libraries(ffxiv-shop-manager
     imgui
 )
 
+
+enable_testing()
+add_executable(test_struct_string test_struct_string.c
+    struct_string.h
+    struct_string.c
+)
+add_test(NAME test_struct_string COMMAND test_struct_string)
+
+
+
 include(GNUInstallDirs)
 install(TARGETS ffxiv-shop-manager
     LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR}
