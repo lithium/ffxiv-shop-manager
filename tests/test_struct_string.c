@@ -1,4 +1,4 @@
-#include "struct_string.h"
+#include "../src/struct_string.h"
 #include <assert.h>
 #include <string.h>  // memcmp
 
