@@ -54,12 +54,7 @@ int test_string_char_escaped()
 }
 
 
-
-#define RUN_TEST(test_func_name) do { \
-  int test_result = test_func_name(); \
-  if (test_result) return test_result; \
-} while (0)
-
+#include "run_test.h"
 
 #include <stdio.h>
 int main(int argc, char **argv)

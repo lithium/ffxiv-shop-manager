@@ -60,5 +60,6 @@ struct allocator *arena_allocator_init(struct allocator *allocator, struct arena
 
 struct allocator *arena_allocator(struct arena *arena)
 {
+    arena->as_allocator.ctx = arena;
     return &(arena->as_allocator);
 }

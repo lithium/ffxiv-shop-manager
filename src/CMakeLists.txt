@@ -22,6 +22,7 @@ add_executable(ffxiv-shop-manager main.cpp
     struct_array.c
     struct_array.h
     csv_reader.h
+    ioreader.h
 )
 target_link_libraries(ffxiv-shop-manager
     PRIVATE
