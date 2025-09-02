@@ -10,13 +10,6 @@ void app_initialize(struct app *app, struct screen *screens, ptrdiff_t screen_co
     app->state = kAppState_Init;
 }
 
-void app_dispatch_frame(struct app *app)
-{
-    struct screen *screen = app->screens + app->active_screen_idx;
-    if (screen)
-        screen->frame(app);
-}
-
 void app_change_screen(struct app *app, unsigned screen_idx)
 {
     struct screen *leaving = app->screens + app->active_screen_idx;

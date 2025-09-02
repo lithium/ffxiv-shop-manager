@@ -23,11 +23,11 @@ struct app {
 };
 
 struct screen {
-    void (*setup)(struct app *);
-    void (*frame)(struct app *);
+    SDL_AppResult (*setup)(struct app *);
+    SDL_AppResult (*event)(struct app *, SDL_Event *event);
+    SDL_AppResult (*frame)(struct app *);
     void (*shutdown)(struct app *);
 };
 
 void app_initialize(struct app *app, struct screen *screens, ptrdiff_t screen_count);
 void app_change_screen(struct app *app, unsigned screen_idx);
-void app_dispatch_frame(struct app *app);

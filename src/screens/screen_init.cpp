@@ -5,16 +5,8 @@
 static SDL_Texture *spinnerTexture = NULL;
 
 
-void screen_init_frame(struct app *app)
+SDL_AppResult screen_init_frame(struct app *app)
 {
-    SDL_Event event;
-    while (SDL_PollEvent(&event)) {
-        ImGui_ImplSDL3_ProcessEvent(&event);
-        if (event.type == SDL_EVENT_QUIT) {
-            app->running = false;
-        }
-    }
-
     ImGui_ImplSDLRenderer3_NewFrame();
     ImGui_ImplSDL3_NewFrame();
     ImGui::NewFrame();
@@ -45,15 +37,18 @@ void screen_init_frame(struct app *app)
 
 
     SDL_RenderPresent(app->renderer);
+
+    return SDL_APP_CONTINUE;
 }
 
-void screen_init_setup(struct app *app)
+SDL_AppResult screen_init_setup(struct app *app)
 {
     static SDL_Surface *surface = NULL;
     surface = IMG_Load("/home/wiggins/src/ffxiv-shop-manager/assets/loading.png");
     SDL_SetSurfaceColorKey(surface, true, SDL_MapSurfaceRGB(surface, 0, 0xFF, 0xFF));
     spinnerTexture = SDL_CreateTextureFromSurface(app->renderer, surface);
     SDL_DestroySurface(surface);
+    return SDL_APP_CONTINUE;
 }
 
 void screen_init_shutdown(struct app *app)
@@ -61,7 +56,15 @@ void screen_init_shutdown(struct app *app)
 
 }
 
-
+SDL_AppResult screen_init_event(struct app *app, SDL_Event *event)
+{
+    ImGui_ImplSDL3_ProcessEvent(event);
+    if (event->type == SDL_EVENT_QUIT) {
+        app->running = false;
+        return SDL_APP_SUCCESS;
+    }
+    return SDL_APP_CONTINUE;
+}
 
 
 
