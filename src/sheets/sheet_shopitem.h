@@ -4,7 +4,7 @@
 
 #include "../struct_string.h"
 #include "../struct_array.h"
-#include "../strhashmap.h"
+#include "../hashmap.h"
 
 struct ItemUICategory {
     int_fast32_t id;

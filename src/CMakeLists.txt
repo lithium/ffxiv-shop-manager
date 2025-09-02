@@ -5,9 +5,9 @@ project(ffxiv-shop-manager)
 add_executable(ffxiv-shop-manager main.cpp
     struct_string.h
     allocator.h
-    strhashmap.h
+    hashmap.h
     struct_string.c
-    strhashmap.c
+    hashmap.c
     allocator_impl_libc.c
     ringbuffer.h
     ringbuffer.c
