@@ -16,8 +16,8 @@ add_executable(ffxiv-shop-manager main.cpp
     arena.c
     app.cpp
     app.h
-    screens/screen_init.h
-    screens/screen_init.cpp
+    scenes/scene_startup.h
+    scenes/scene_startup.cpp
     csv_reader.c
     struct_array.c
     struct_array.h

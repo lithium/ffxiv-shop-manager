@@ -1,11 +1,19 @@
-#include "screen_init.h"
+#include "scene_startup.h"
+
+
+const struct scene kSceneStartup = {
+    .setup = scene_startup_setup,
+    .event = scene_startup_event,
+    .frame = scene_startup_frame,
+    .shutdown = scene_startup_shutdown,
+};
 
 
 
 static SDL_Texture *spinnerTexture = NULL;
 
 
-SDL_AppResult screen_init_frame(struct app *app)
+SDL_AppResult scene_startup_frame(struct app *app)
 {
     ImGui_ImplSDLRenderer3_NewFrame();
     ImGui_ImplSDL3_NewFrame();
@@ -41,7 +49,7 @@ SDL_AppResult screen_init_frame(struct app *app)
     return SDL_APP_CONTINUE;
 }
 
-SDL_AppResult screen_init_setup(struct app *app)
+SDL_AppResult scene_startup_setup(struct app *app)
 {
     static SDL_Surface *surface = NULL;
     surface = IMG_Load("/home/wiggins/src/ffxiv-shop-manager/assets/loading.png");
@@ -51,16 +59,15 @@ SDL_AppResult screen_init_setup(struct app *app)
     return SDL_APP_CONTINUE;
 }
 
-void screen_init_shutdown(struct app *app)
+void scene_startup_shutdown(struct app *app)
 {
 
 }
 
-SDL_AppResult screen_init_event(struct app *app, SDL_Event *event)
+SDL_AppResult scene_startup_event(struct app *app, SDL_Event *event)
 {
     ImGui_ImplSDL3_ProcessEvent(event);
     if (event->type == SDL_EVENT_QUIT) {
-        app->running = false;
         return SDL_APP_SUCCESS;
     }
     return SDL_APP_CONTINUE;

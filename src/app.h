@@ -4,30 +4,29 @@
 #include <stddef.h>
 
 enum app_state {
-    kAppState_Init = 0,
-    kAppState_DataSetup = 1,
+    kAppState_Startup = 0,
 };
 
-struct app {
-    SDL_Window *window;
-    SDL_Renderer *renderer;
-    bool running;
-    enum app_state state;
-
-    unsigned active_screen_idx;
-    struct screen *screens;
-    ptrdiff_t screen_count;
-
-    float window_width;
-    float window_height;
-};
-
-struct screen {
+struct scene {
     SDL_AppResult (*setup)(struct app *);
     SDL_AppResult (*event)(struct app *, SDL_Event *event);
     SDL_AppResult (*frame)(struct app *);
     void (*shutdown)(struct app *);
 };
 
-void app_initialize(struct app *app, struct screen *screens, ptrdiff_t screen_count);
-void app_change_screen(struct app *app, unsigned screen_idx);
+struct app {
+    SDL_Window *window;
+    SDL_Renderer *renderer;
+    enum app_state state;
+
+    struct scene *scenes;
+    size_t scene_count;
+    unsigned active_scene_idx;
+
+    float window_width;
+    float window_height;
+};
+
+
+void app_init(struct app *app, int window_width, int window_height);
+void app_change_scene(struct app *app, unsigned scene_idx);

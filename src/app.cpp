@@ -1,24 +1,32 @@
 #include "app.h"
+#include "scenes/scene_startup.h"
 
 
-void app_initialize(struct app *app, struct screen *screens, ptrdiff_t screen_count)
+static struct scene kAllScenes[] = {
+    kSceneStartup
+};
+static const size_t kSceneCount = sizeof(kAllScenes) / sizeof(struct scene);
+
+
+void app_init(struct app *app, int window_width, int window_height)
 {
-    app->screens = screens;
-    app->screen_count = screen_count;
-    app->active_screen_idx = 0;
-    app->running = false;
-    app->state = kAppState_Init;
+    app->scenes = kAllScenes;
+    app->scene_count = kSceneCount;
+    app->window_width = window_width;
+    app->window_height = window_height;
+    app->active_scene_idx = 0;
+    app->state = kAppState_Startup;
 }
 
-void app_change_screen(struct app *app, unsigned screen_idx)
+void app_change_scene(struct app *app, unsigned scene_idx)
 {
-    struct screen *leaving = app->screens + app->active_screen_idx;
-    struct screen *entering = app->screens + screen_idx;
+    struct scene *leaving = &kAllScenes[app->active_scene_idx];
+    struct scene *entering = &kAllScenes[scene_idx];
     if (leaving && leaving->shutdown) {
         leaving->shutdown(app);
     }
 
-    app->active_screen_idx = screen_idx;
+    app->active_scene_idx = scene_idx;
 
     if (entering && entering->setup) {
         entering->setup(app);
