@@ -8,6 +8,7 @@
 #include "../src/struct_string.h"
 #include "../src/struct_array.h"
 #include "../src/allocator_impl_libc.h"
+#include "../src/ioreader_impl_libc.h"
 #include "../src/csv_reader.h"
 
 
@@ -18,26 +19,6 @@ struct ExVersion {
 };
 
 
-struct ioreader_libc {
-    int fd;
-    struct ioreader as_ioreader;
-    bool valid;
-};
-
-#include <unistd.h>  // read
-
-ssize_t ioreader_libc_read(void *dest, size_t count, void *ctx)
-{
-    struct ioreader_libc *ioreader_libc = (struct ioreader_libc*)ctx;
-    return read(ioreader_libc->fd, dest, count);
-}
-
-void ioreader_libc_init(struct ioreader_libc *ioreader_libc, int fd)
-{
-    ioreader_libc->fd = fd;
-    ioreader_libc->as_ioreader.read = ioreader_libc_read;
-    ioreader_libc->as_ioreader.ctx = ioreader_libc;
-}
 
 
 #include <string.h>  // memcpy

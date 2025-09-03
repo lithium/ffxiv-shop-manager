@@ -9,7 +9,7 @@ struct string {
     char *data;
     size_t length;
 };
-#define struct_string(S)  ((struct string){.data=(S), .length=sizeof(S)-1})
+#define struct_string(S)  ((struct string){.data=(char *)(S), .length=sizeof(S)-1})
 
 
 signed string_compare(struct string a, struct string b);
@@ -21,3 +21,5 @@ struct string string_token(struct string *s, struct string delim);
 ptrdiff_t string_char(struct string s, char c);
 ptrdiff_t string_char_escaped(struct string s, char c, char escape);
 struct string string_advance(struct string s, ptrdiff_t n);
+
+long string_parse_long(struct string s, int base);

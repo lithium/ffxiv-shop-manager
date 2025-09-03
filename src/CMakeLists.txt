@@ -23,12 +23,17 @@ add_executable(ffxiv-shop-manager main.cpp
     struct_array.h
     csv_reader.h
     ioreader.h
+    sheets/SheetManager.h
+    sheets/SheetManager.c
+    ioreader_impl_libc.h
+    ioreader_impl_libc.c
 )
 target_link_libraries(ffxiv-shop-manager
     PRIVATE
     SDL3::SDL3
     SDL3_image::SDL3_image
     imgui
+    m
 )
 
 

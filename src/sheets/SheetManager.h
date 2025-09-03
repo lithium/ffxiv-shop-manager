@@ -1,0 +1,27 @@
+#pragma once
+
+#include "../struct_array.h"
+#include "../struct_string.h"
+#include "../arena.h"
+
+#include "sheet_shopitem.h"
+
+struct SheetManager {
+    bool loaded;
+    struct array ItemUiCategory;
+    struct array ItemSearchCategory;
+    struct array Item;
+    struct array ENpc;
+    struct array Level;
+    struct array PlaceName;
+    struct array Map;
+    struct array TerritoryType;
+    struct ExVersion *ExVersion;
+    struct array SpecialShop;
+    struct array FateShop;
+    struct arena arena;
+    struct allocator *allocator;
+};
+
+void SheetManager_init(struct SheetManager *manager, struct allocator *allocator);
+bool SheetManager_loadFromCsv(struct SheetManager *manager, struct string csv_directory_path);

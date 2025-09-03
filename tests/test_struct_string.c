@@ -53,12 +53,21 @@ int test_string_char_escaped()
     return 0;
 }
 
+int test_string_parse_long()
+{
+    long v = string_parse_long(struct_string("1234567890"), 10);
+    assert(v == (long)1234567890);
+
+    return 0;
+}
+
 
 #include "run_test.h"
 
 #include <stdio.h>
 int main(int argc, char **argv)
 {
+    RUN_TEST(test_string_parse_long);
     RUN_TEST(test_struct_string);
     RUN_TEST(test_string_advance);
     RUN_TEST(test_string_char);
@@ -67,3 +76,5 @@ int main(int argc, char **argv)
     printf("All tests passed.\n");
     return 0;
 }
+
+

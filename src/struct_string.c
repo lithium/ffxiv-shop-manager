@@ -81,3 +81,32 @@ struct string string_advance(struct string s, ptrdiff_t n)
     };
     return ret;
 }
+
+static double simple_pow(double base, double exponent)
+{
+    bool neg = false;
+    if (exponent < 0) {
+        neg = true;
+        exponent *= -1;
+    }
+    long ret = 1;
+    while (exponent--) {
+        if (neg) {
+            ret /= base;
+        } else {
+            ret *= base;
+        }
+    }
+    return ret;
+}
+
+long string_parse_long(struct string s, int base)
+{
+    long ret = 0;
+    int place = 0;
+    for (char *p = s.data + s.length - 1; p >= s.data; p--, place++) {
+        int d = *p - '0';
+        ret += d * simple_pow(base, place);
+    }
+    return ret;
+}

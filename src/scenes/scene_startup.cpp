@@ -1,5 +1,8 @@
 #include "scene_startup.h"
 
+extern "C" {
+#include "../sheets/SheetManager.h"
+}
 
 const struct scene kSceneStartup = {
     .setup = scene_startup_setup,
@@ -18,10 +21,10 @@ static int TestThread(void *ctx)
 {
     struct app *app = (struct app *)ctx;
     SDL_LockMutex(test_mutex);
-    for (unsigned i = 0; i < 10; i++) {
-        SDL_Log("Thread counter: %d", i);
-        SDL_Delay(1000);
-    }
+
+    struct string dirname = struct_string("/home/wiggins/src/ffxiv-shop-manager/.xiv-cache");
+    SheetManager_loadFromCsv(&(app->sheetManager), dirname);
+
     SDL_UnlockMutex(test_mutex);
     return 0;
 }
@@ -36,6 +39,7 @@ SDL_AppResult scene_startup_setup(struct app *app)
     spinnerTexture = SDL_CreateTextureFromSurface(app->renderer, surface);
     SDL_DestroySurface(surface);
 
+    SheetManager_init(&(app->sheetManager), app->allocator);
 
     test_mutex = SDL_CreateMutex();
     SDL_Thread *thread = SDL_CreateThread(TestThread, "TestThread", app);

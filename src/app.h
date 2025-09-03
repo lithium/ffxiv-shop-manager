@@ -3,6 +3,12 @@
 #include <SDL3/SDL.h>
 #include <stddef.h>
 
+extern "C" {
+#include "allocator.h"
+#include "allocator_impl_libc.h"
+#include "sheets/SheetManager.h"
+}
+
 enum app_state {
     kAppState_Startup = 0,
 };
@@ -25,6 +31,9 @@ struct app {
 
     float window_width;
     float window_height;
+
+    struct SheetManager sheetManager;
+    struct allocator *allocator;
 };
 
 

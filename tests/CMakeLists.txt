@@ -22,6 +22,10 @@ add_executable(test_csv_reader test_csv_reader.c
     ../src/allocator.h
     ../src/allocator_impl_libc.h
     ../src/allocator_impl_libc.c
+    ../src/ioreader.h
+    ../src/ioreader_impl_libc.h
+    ../src/ioreader_impl_libc.h
+    ../src/ioreader_impl_libc.c
     ../src/ringbuffer.h
     ../src/ringbuffer.c
     ../src/arena.h

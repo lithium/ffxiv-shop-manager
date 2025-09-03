@@ -1,6 +1,7 @@
 #include "arena.h"
+#include <string.h>  // memcpy
 
-void arena_init(struct arena *arena, ptrdiff_t capacity, struct allocator *allocator)
+void arena_init(struct arena *arena, size_t capacity, struct allocator *allocator)
 {
     arena->capacity = capacity;
     arena->allocator = allocator;
@@ -9,7 +10,7 @@ void arena_init(struct arena *arena, ptrdiff_t capacity, struct allocator *alloc
     arena_allocator_init(&(arena->as_allocator), arena);
 }
 
-struct arena arena_create(ptrdiff_t capacity, struct allocator *allocator)
+struct arena arena_create(size_t capacity, struct allocator *allocator)
 {
     struct arena ret = {0};
     arena_init(&ret, capacity, allocator);
@@ -26,10 +27,10 @@ void arena_cleanup(struct arena *arena)
     }
 }
 
-void *arena_alloc(struct arena *arena, ptrdiff_t size, ptrdiff_t count)
+void *arena_alloc(struct arena *arena, size_t size, size_t count)
 {
-    ptrdiff_t amount = size * count;
-    ptrdiff_t avail = arena->capacity - (arena->sp - arena->base);
+    size_t amount = size * count;
+    size_t avail = arena->capacity - (arena->sp - arena->base);
     if (avail < 0 || amount > avail) {
         return NULL;
     }
@@ -63,3 +64,12 @@ struct allocator *arena_allocator(struct arena *arena)
     arena->as_allocator.ctx = arena;
     return &(arena->as_allocator);
 }
+
+struct string *arena_copystring(struct arena *arena, struct string s)
+{
+    struct string *ret = arena_new(arena, struct string, 1);
+    ret->data = arena_new(arena, char, s.length);
+    ret->length = s.length;
+    memcpy(ret->data, s.data, s.length);
+    return ret;
+ }

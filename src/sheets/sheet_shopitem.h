@@ -98,19 +98,6 @@ struct FateShop {
 
 
 
-struct SheetManager {
-    struct array ItemUiCategory;
-    struct array ItemSearchCategory;
-    struct array Item;
-    struct array ENpc;
-    struct array Level;
-    struct array PlaceName;
-    struct array Map;
-    struct array TerritoryType;
-    struct array ExVersion;
-    struct array SpecialShop;
-    struct array FateShop;
-};
 
 /*
 
