@@ -62,14 +62,6 @@ static void sheet_row_ExVersion(struct SheetManager *manager, struct string *row
     };
     array_append(manager->ExVersion, version);
 }
-static struct hashmap_entry sheet_key_ExVersion(struct SheetManager *manager, unsigned i)
-{
-    struct ExVersion *value = &(manager->ExVersion[i]);
-    return (struct hashmap_entry){
-        .key = hashmap_hash32(value->id),
-        .value = value
-    };
-}
 
 
 /*
@@ -92,14 +84,6 @@ static void sheet_row_ItemUICategory(struct SheetManager *manager, struct string
         .orderMajor = string_parse_long(row[field_orderMajor], 10),
     };
     array_append(manager->ItemUICategory, ret);
-}
-static struct hashmap_entry sheet_key_ItemUICategory(struct SheetManager *manager, unsigned i)
-{
-    struct ItemUICategory *value = &(manager->ItemUICategory[i]);
-    return (struct hashmap_entry){
-        .key = hashmap_hash32(value->id),
-        .value = value
-    };
 }
 
 
@@ -132,14 +116,7 @@ static void sheet_row_Item(struct SheetManager *manager, struct string *row, str
     };
     array_append(manager->Item, ret);
 }
-static struct hashmap_entry sheet_key_Item(struct SheetManager *manager, unsigned i)
-{
-    struct Item *value = &(manager->Item[i]);
-    return (struct hashmap_entry){
-        .key = hashmap_hash32(value->id),
-        .value = value
-    };
-}
+
 
 
 
@@ -183,8 +160,9 @@ struct load_sheet_params {
     unsigned field_count;
     struct CsvFieldDef *fields;
     void (*row_fn)(struct SheetManager *manager, struct string *row, struct arena scratch);
-    struct hashmap_entry (*key_fn)(struct SheetManager *manager, unsigned collectionIndex);
     void *collectionArray;
+    size_t memberSize;
+    ptrdiff_t keyOffset;
     struct hashmap *hashIndex;
     struct arena scratch;
 };
@@ -216,8 +194,10 @@ static void load_sheet(struct load_sheet_params params)
     unsigned row_count = array_length(params.collectionArray);
     hashmap_init(params.hashIndex, row_count, arena_allocator(&(params.manager->arena)));
     for (unsigned i = 0; i < row_count; i++) {
-        struct hashmap_entry e = params.key_fn(params.manager, i);
-        hashmap_put(params.hashIndex, e.key, e.value);
+        void *value = params.collectionArray + (params.memberSize * i);
+        int_fast32_t *keyp = (int_fast32_t *)(value + params.keyOffset);
+        hashmap_key32 key = hashmap_hash32(*keyp);
+        hashmap_put(params.hashIndex, key, value);
     }
 }
 
@@ -238,8 +218,9 @@ bool SheetManager_loadFromCsv(struct SheetManager *manager, struct string csv_di
         .field_count = countof(fieldsExVersion),
         .fields = fieldsExVersion,
         .row_fn = sheet_row_ExVersion,
-        .key_fn = sheet_key_ExVersion,
         .collectionArray = manager->ExVersion,
+        .memberSize = sizeof(struct ExVersion),
+        .keyOffset = offsetof(struct ExVersion, id),
         .hashIndex = &(manager->ExVersionIndex),
         .scratch = scratch,
     });
@@ -253,8 +234,9 @@ bool SheetManager_loadFromCsv(struct SheetManager *manager, struct string csv_di
         .field_count = countof(fieldsItemsUICategory),
         .fields = fieldsItemsUICategory,
         .row_fn = sheet_row_ItemUICategory,
-        .key_fn = sheet_key_ItemUICategory,
         .collectionArray = manager->ItemUICategory,
+        .memberSize = sizeof(struct ItemUICategory),
+        .keyOffset = offsetof(struct ItemUICategory, id),
         .hashIndex = &(manager->ItemUICategoryIndex),
         .scratch = scratch,
     });
@@ -268,8 +250,9 @@ bool SheetManager_loadFromCsv(struct SheetManager *manager, struct string csv_di
         .field_count = countof(fieldsItem),
         .fields = fieldsItem,
         .row_fn = sheet_row_Item,
-        .key_fn = sheet_key_Item,
         .collectionArray = manager->Item,
+        .memberSize = sizeof(struct Item),
+        .keyOffset = offsetof(struct Item, id),
         .hashIndex = &(manager->ItemIndex),
         .scratch = scratch,
     });
