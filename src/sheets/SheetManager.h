@@ -16,7 +16,10 @@ struct SheetManager {
     struct hashmap ItemUICategoryIndex;
 
     struct array ItemSearchCategory;
-    struct array Item;
+
+    struct Item *Item;
+    struct hashmap ItemIndex;
+
     struct array ENpc;
     struct array Level;
     struct array PlaceName;
