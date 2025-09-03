@@ -42,7 +42,7 @@ static struct CsvFieldDef fieldsExVersion[] = {
     {.name = struct_string("#"), .fieldIdx = &fieldExVersion_id},
     {.name = struct_string("Name"), .fieldIdx = &fieldExVersion_name},
 };
-static void sheet_callback_ExVersion(struct SheetManager *manager, struct string *row, struct arena scratch)
+static void sheet_row_ExVersion(struct SheetManager *manager, struct string *row, struct arena scratch)
 {
     struct ExVersion version = {
         .id = string_parse_long(row[fieldExVersion_id], 10),
@@ -50,6 +50,19 @@ static void sheet_callback_ExVersion(struct SheetManager *manager, struct string
     };
     array_append(manager->ExVersion, version);
 }
+static struct hashmap_entry sheet_key_ExVersion(struct SheetManager *manager, unsigned i)
+{
+    struct ExVersion *version = &(manager->ExVersion[i]);
+    hashmap_key32 key = hashmap_hash32(version->id);
+    struct hashmap_entry ret = {
+        .key = key,
+        .value = version
+    };
+    return ret;
+}
+
+
+
 
 static struct string path_join(struct string dirname, struct string filename, struct arena *scratch)
 {
@@ -81,33 +94,51 @@ static unsigned find_header_fields(struct string *headers, size_t field_count, s
     return fieldsFound;
 }
 
-static void load_sheet(
-    struct SheetManager *manager,
-    struct string csv_directory_path,
-    struct string sheet_name,
-    unsigned field_count,
-    struct CsvFieldDef fields[static field_count],
-    void (*callback)(struct SheetManager *manager, struct string *row, struct arena scratch),
-    struct arena scratch
-) {
-    struct string path = path_join(csv_directory_path, sheet_name, &scratch);
+
+
+
+struct load_sheet_params {
+    struct SheetManager *manager;
+    struct string csv_directory_path;
+    struct string sheet_name;
+    unsigned field_count;
+    struct CsvFieldDef *fields;
+    void (*row_fn)(struct SheetManager *manager, struct string *row, struct arena scratch);
+    struct hashmap_entry (*key_fn)(struct SheetManager *manager, unsigned collectionIndex);
+    void *collectionArray;
+    struct hashmap *hashIndex;
+    struct arena scratch;
+};
+static void load_sheet(struct load_sheet_params params)
+{
+    struct string path = path_join(params.csv_directory_path, params.sheet_name, &params.scratch);
     int fd = open(path.data, O_RDONLY);
     struct ioreader_libc ioreader = {0};
     ioreader_libc_init(&ioreader, fd);
-    struct csv_reader reader = csv_reader_create(&(ioreader.as_ioreader), arena_allocator(&scratch));
+    struct csv_reader reader = csv_reader_create(&(ioreader.as_ioreader), arena_allocator(&(params.scratch)));
 
-    csv_reader_nextrow(&reader, &scratch); // skip first row
+    csv_reader_nextrow(&reader, &(params.scratch)); // skip first row
 
-    struct string *headers = csv_reader_nextrow(&reader, &scratch);
-    find_header_fields(headers, field_count, fields);
+    // parse headers
+    struct string *headers = csv_reader_nextrow(&reader, &(params.scratch));
+    find_header_fields(headers, params.field_count, params.fields);
 
-    csv_reader_nextrow(&reader, &scratch); // skip third row
+    csv_reader_nextrow(&reader, &(params.scratch)); // skip third row
 
+    // read rows
     for (;;) {
-        struct string *row = csv_reader_nextrow(&reader, &scratch);
+        struct string *row = csv_reader_nextrow(&reader, &(params.scratch));
         if (!row) break;
 
-        callback(manager, row, scratch);
+        params.row_fn(params.manager, row, params.scratch);
+    }
+
+    // build index
+    unsigned row_count = array_length(params.collectionArray);
+    hashmap_init(params.hashIndex, row_count, arena_allocator(&(params.manager->arena)));
+    for (unsigned i = 0; i < row_count; i++) {
+        struct hashmap_entry e = params.key_fn(params.manager, i);
+        hashmap_put(params.hashIndex, e.key, e.value);
     }
 }
 
@@ -119,22 +150,18 @@ bool SheetManager_loadFromCsv(struct SheetManager *manager, struct string csv_di
 
     //ExVersion
     manager->ExVersion = struct_array(struct ExVersion, arena_allocator(&(manager->arena)));
-    load_sheet(
-        manager,
-        csv_directory_path,
-        struct_string("ExVersion.csv"),
-        countof(fieldsExVersion),
-        fieldsExVersion,
-        sheet_callback_ExVersion,
-        scratch
-    );
-    unsigned version_count = array_length(manager->ExVersion);
-    hashmap_init(&(manager->ExVersionIndex), version_count, manager->allocator);
-    for (unsigned i = 0; i < version_count; i++) {
-        struct ExVersion *version = &manager->ExVersion[i];
-        hashmap_key32 key = hashmap_hash32(version->id);
-        hashmap_put(&(manager->ExVersionIndex), key, version);
-    }
+    load_sheet((struct load_sheet_params){
+        .manager = manager,
+        .csv_directory_path = csv_directory_path,
+        .sheet_name = struct_string("ExVersion.csv"),
+        .field_count = countof(fieldsExVersion),
+        .fields = fieldsExVersion,
+        .row_fn = sheet_row_ExVersion,
+        .key_fn = sheet_key_ExVersion,
+        .collectionArray = manager->ExVersion,
+        .hashIndex = &(manager->ExVersionIndex),
+        .scratch = scratch,
+    });
 
 
     return true;
