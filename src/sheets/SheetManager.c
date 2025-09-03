@@ -34,32 +34,38 @@ void SheetManager_cleanup(struct SheetManager *manager)
 /*
  * shared field column numbers
  */
-static signed field_id = -1;
-static signed field_name = -1;
-static signed field_namePlural = -1;
-static signed field_title = -1;
-static signed field_description = -1;
-static signed field_icon = -1;
-static signed field_uiCategory = -1;
-static signed field_searchCategory = -1;
-static signed field_orderMinor = -1;
-static signed field_orderMajor = -1;
-static signed field_priceMid = -1;
-static signed field_priceLow = -1;
 
+struct field_indices {
+    signed id;
+    signed name;
+    signed namePlural;
+    signed title;
+    signed description;
+    signed icon;
+    signed uiCategory;
+    signed searchCategory;
+    signed orderMinor;
+    signed orderMajor;
+    signed priceMid;
+    signed priceLow;
+};
+static struct field_indices fieldIdx = {-1};
+#include <assert.h>
 
 /*
  * ExVersion
  */
 static struct CsvFieldDef fields_ExVersion[] = {
-    {.name = struct_string("#"), .fieldIdx = &field_id},
-    {.name = struct_string("Name"), .fieldIdx = &field_name},
+    {.name = struct_string("#"), .fieldIdx = &fieldIdx.id},
+    {.name = struct_string("Name"), .fieldIdx = &fieldIdx.name},
 };
 static void sheet_row_ExVersion(struct SheetManager *manager, struct string *headers, struct string *row, struct arena scratch)
 {
+    assert(fieldIdx.id != -1 && fieldIdx.name != -1);
+
     struct ExVersion version = {
-        .id = string_parse_long(row[field_id], 10),
-        .name = *arena_copystring(&(manager->arena), row[field_name]),
+        .id = string_parse_long(row[fieldIdx.id], 10),
+        .name = *arena_copystring(&(manager->arena), row[fieldIdx.name]),
     };
     array_append(manager->ExVersion, version);
 }
@@ -69,20 +75,25 @@ static void sheet_row_ExVersion(struct SheetManager *manager, struct string *hea
  * ItemUICategory
  */
 static struct CsvFieldDef fields_ItemUICategory[] = {
-    {.name = struct_string("#"), .fieldIdx = &field_id},
-    {.name = struct_string("Name"), .fieldIdx = &field_name},
-    {.name = struct_string("Icon"), .fieldIdx = &field_icon},
-    {.name = struct_string("Order{Minor}"), .fieldIdx = &field_orderMinor},
-    {.name = struct_string("Order{Major}"), .fieldIdx = &field_orderMajor},
+    {.name = struct_string("#"), .fieldIdx = &fieldIdx.id},
+    {.name = struct_string("Name"), .fieldIdx = &fieldIdx.name},
+    {.name = struct_string("Icon"), .fieldIdx = &fieldIdx.icon},
+    {.name = struct_string("Order{Minor}"), .fieldIdx = &fieldIdx.orderMinor},
+    {.name = struct_string("Order{Major}"), .fieldIdx = &fieldIdx.orderMajor},
 };
 static void sheet_row_ItemUICategory(struct SheetManager *manager, struct string *headers, struct string *row, struct arena scratch)
 {
+    assert (fieldIdx.id != -1 &&
+            fieldIdx.name != -1 &&
+            fieldIdx.icon != -1 &&
+            fieldIdx.orderMinor != -1 &&
+            fieldIdx.orderMajor != -1);
     struct ItemUICategory ret = {
-        .id = string_parse_long(row[field_id], 10),
-        .name = *arena_copystring(&(manager->arena), row[field_name]),
-        .icon = *arena_copystring(&(manager->arena), row[field_icon]),
-        .orderMinor = string_parse_long(row[field_orderMinor], 10),
-        .orderMajor = string_parse_long(row[field_orderMajor], 10),
+        .id = string_parse_long(row[fieldIdx.name], 10),
+        .name = *arena_copystring(&(manager->arena), row[fieldIdx.name]),
+        .icon = *arena_copystring(&(manager->arena), row[fieldIdx.icon]),
+        .orderMinor = string_parse_long(row[fieldIdx.orderMinor], 10),
+        .orderMajor = string_parse_long(row[fieldIdx.orderMajor], 10),
     };
     array_append(manager->ItemUICategory, ret);
 }
@@ -92,20 +103,25 @@ static void sheet_row_ItemUICategory(struct SheetManager *manager, struct string
  * ItemSearchCategory
  */
 static struct CsvFieldDef fields_ItemSearchCategory[] = {
-    {.name = struct_string("#"), .fieldIdx = &field_id},
-    {.name = struct_string("Name"), .fieldIdx = &field_name},
-    {.name = struct_string("Icon"), .fieldIdx = &field_icon},
-    {.name = struct_string("Category"), .fieldIdx = &field_searchCategory},
-    {.name = struct_string("Order"), .fieldIdx = &field_orderMajor},
+    {.name = struct_string("#"), .fieldIdx = &fieldIdx.id},
+    {.name = struct_string("Name"), .fieldIdx = &fieldIdx.name},
+    {.name = struct_string("Icon"), .fieldIdx = &fieldIdx.icon},
+    {.name = struct_string("Category"), .fieldIdx = &fieldIdx.searchCategory},
+    {.name = struct_string("Order"), .fieldIdx = &fieldIdx.orderMajor},
 };
 static void sheet_row_ItemSearchCategory(struct SheetManager *manager, struct string *headers, struct string *row, struct arena scratch)
 {
+    assert (fieldIdx.id != -1 &&
+            fieldIdx.name != -1 &&
+            fieldIdx.icon != -1 &&
+            fieldIdx.searchCategory != -1 &&
+            fieldIdx.orderMajor != -1);
     struct ItemSearchCategory ret = {
-        .id = string_parse_long(row[field_id], 10),
-        .name = *arena_copystring(&(manager->arena), row[field_name]),
-        .icon = *arena_copystring(&(manager->arena), row[field_icon]),
-        .category = string_parse_long(row[field_searchCategory], 10),
-        .order = string_parse_long(row[field_orderMajor], 10),
+        .id = string_parse_long(row[fieldIdx.id], 10),
+        .name = *arena_copystring(&(manager->arena), row[fieldIdx.name]),
+        .icon = *arena_copystring(&(manager->arena), row[fieldIdx.icon]),
+        .category = string_parse_long(row[fieldIdx.searchCategory], 10),
+        .order = string_parse_long(row[fieldIdx.orderMajor], 10),
     };
     array_append(manager->ItemSearchCategory, ret);
 }
@@ -115,28 +131,37 @@ static void sheet_row_ItemSearchCategory(struct SheetManager *manager, struct st
  * Item
  */
 static struct CsvFieldDef fields_Item[] = {
-    {.name = struct_string("#"), .fieldIdx = &field_id},
-    {.name = struct_string("Name"), .fieldIdx = &field_name},
-    {.name = struct_string("Plural"), .fieldIdx = &field_namePlural},
-    {.name = struct_string("Description"), .fieldIdx = &field_description},
-    {.name = struct_string("Icon"), .fieldIdx = &field_icon},
-    {.name = struct_string("ItemUICategory"), .fieldIdx = &field_uiCategory},
-    {.name = struct_string("ItemSearchCategory"), .fieldIdx = &field_searchCategory},
-    {.name = struct_string("Price{Mid}"), .fieldIdx = &field_priceMid},
-    {.name = struct_string("Price{Low}"), .fieldIdx = &field_priceLow},
+    {.name = struct_string("#"), .fieldIdx = &fieldIdx.id},
+    {.name = struct_string("Name"), .fieldIdx = &fieldIdx.name},
+    {.name = struct_string("Plural"), .fieldIdx = &fieldIdx.namePlural},
+    {.name = struct_string("Description"), .fieldIdx = &fieldIdx.description},
+    {.name = struct_string("Icon"), .fieldIdx = &fieldIdx.icon},
+    {.name = struct_string("ItemUICategory"), .fieldIdx = &fieldIdx.uiCategory},
+    {.name = struct_string("ItemSearchCategory"), .fieldIdx = &fieldIdx.searchCategory},
+    {.name = struct_string("Price{Mid}"), .fieldIdx = &fieldIdx.priceMid},
+    {.name = struct_string("Price{Low}"), .fieldIdx = &fieldIdx.priceLow},
 };
 static void sheet_row_Item(struct SheetManager *manager, struct string *headers, struct string *row, struct arena scratch)
 {
+    assert (fieldIdx.id != -1 &&
+            fieldIdx.name != -1 &&
+            fieldIdx.namePlural != -1 &&
+            fieldIdx.description != -1 &&
+            fieldIdx.icon != -1 &&
+            fieldIdx.uiCategory != -1 &&
+            fieldIdx.searchCategory != -1 &&
+            fieldIdx.priceMid != -1 &&
+            fieldIdx.priceLow != -1);
     struct Item ret = {
-        .id = string_parse_long(row[field_id], 10),
-        .name = *arena_copystring(&(manager->arena), row[field_name]),
-        .namePlural = *arena_copystring(&(manager->arena), row[field_namePlural]),
-        .description = *arena_copystring(&(manager->arena), row[field_description]),
-        .icon = *arena_copystring(&(manager->arena), row[field_icon]),
-        .uiCategoryId = string_parse_long(row[field_uiCategory], 10),
-        .searchCategoryId = string_parse_long(row[field_searchCategory], 10),
-        .priceMid = string_parse_long(row[field_priceMid], 10),
-        .priceLow = string_parse_long(row[field_priceLow], 10),
+        .id = string_parse_long(row[fieldIdx.id], 10),
+        .name = *arena_copystring(&(manager->arena), row[fieldIdx.name]),
+        .namePlural = *arena_copystring(&(manager->arena), row[fieldIdx.namePlural]),
+        .description = *arena_copystring(&(manager->arena), row[fieldIdx.description]),
+        .icon = *arena_copystring(&(manager->arena), row[fieldIdx.icon]),
+        .uiCategoryId = string_parse_long(row[fieldIdx.uiCategory], 10),
+        .searchCategoryId = string_parse_long(row[fieldIdx.searchCategory], 10),
+        .priceMid = string_parse_long(row[fieldIdx.priceMid], 10),
+        .priceLow = string_parse_long(row[fieldIdx.priceLow], 10),
     };
     array_append(manager->Item, ret);
 }
@@ -145,25 +170,28 @@ static void sheet_row_Item(struct SheetManager *manager, struct string *headers,
  * ENpc
  */
 static struct CsvFieldDef fields_ENpcResident[] = {
-    {.name = struct_string("#"), .fieldIdx = &field_id},
-    {.name = struct_string("Singular"), .fieldIdx = &field_name},
-    {.name = struct_string("Title"), .fieldIdx = &field_title},
+    {.name = struct_string("#"), .fieldIdx = &fieldIdx.id},
+    {.name = struct_string("Singular"), .fieldIdx = &fieldIdx.name},
+    {.name = struct_string("Title"), .fieldIdx = &fieldIdx.title},
 };
 static void sheet_row_ENpc(struct SheetManager *manager, struct string *headers, struct string *row, struct arena scratch)
 {
+    assert (fieldIdx.id != -1 &&
+            fieldIdx.name != -1 &&
+            fieldIdx.title != -1);
     struct ENpc ret = {
-        .id = string_parse_long(row[field_id], 10),
-        .name = *arena_copystring(&(manager->arena), row[field_name]),
-        .title = *arena_copystring(&(manager->arena), row[field_title]),
+        .id = string_parse_long(row[fieldIdx.id], 10),
+        .name = *arena_copystring(&(manager->arena), row[fieldIdx.name]),
+        .title = *arena_copystring(&(manager->arena), row[fieldIdx.title]),
     };
     array_append(manager->ENpc, ret);
 }
 static struct CsvFieldDef fields_ENpcBase[] = {
-    {.name = struct_string("#"), .fieldIdx = &field_id},
+    {.name = struct_string("#"), .fieldIdx = &fieldIdx.id},
 };
 static void sheet_row_ENpcBase(struct SheetManager *manager, struct string *headers, struct string *row, struct arena scratch)
 {
-    int_fast32_t npcId = string_parse_long(row[field_id], 10);
+    int_fast32_t npcId = string_parse_long(row[fieldIdx.id], 10);
     hashmap_key32 key = hashmap_hash32(npcId);
     struct ENpc *npc = (struct ENpc *)hashmap_get(&(manager->ENpcIndex), key);
 
@@ -236,6 +264,13 @@ static void load_sheet(struct load_sheet_params params)
     struct ioreader_libc ioreader = {0};
     ioreader_libc_init(&ioreader, fd);
     struct csv_reader reader = csv_reader_create(&(ioreader.as_ioreader), arena_allocator(&(params.scratch)));
+
+    //set all fieldIdx fields to -1
+    int field_count = sizeof(fieldIdx)/sizeof(signed);
+    signed *p = (signed*)&fieldIdx;
+    for (int i=0; i < field_count; i++) {
+        p[i] = -1;
+    }
 
     csv_reader_nextrow(&reader, &(params.scratch)); // skip first row
 
