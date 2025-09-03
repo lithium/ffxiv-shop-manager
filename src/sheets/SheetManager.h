@@ -12,7 +12,9 @@ struct SheetManager {
     struct ExVersion *ExVersion;
     struct hashmap ExVersionIndex;
 
-    struct array ItemUiCategory;
+    struct ItemUICategory *ItemUICategory;
+    struct hashmap ItemUICategoryIndex;
+
     struct array ItemSearchCategory;
     struct array Item;
     struct array ENpc;

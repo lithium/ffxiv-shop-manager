@@ -22,9 +22,8 @@ void arena_cleanup(struct arena *arena)
     if (!arena) return;
     if (arena->base && arena->allocator) {
         allocator_free(arena->allocator, arena->base, arena->capacity);
-        arena->sp = arena->base = NULL;
-        arena->capacity = 0;
     }
+    memset(arena, 0, sizeof(struct arena));
 }
 
 void *arena_alloc(struct arena *arena, size_t size, size_t count)
