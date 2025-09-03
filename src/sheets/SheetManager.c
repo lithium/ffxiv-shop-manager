@@ -156,9 +156,6 @@ static void sheet_row_ENpc(struct SheetManager *manager, struct string *headers,
         .name = *arena_copystring(&(manager->arena), row[field_name]),
         .title = *arena_copystring(&(manager->arena), row[field_title]),
     };
-    if (ret.name.length > 0) {
-        int foo = 55;
-    }
     array_append(manager->ENpc, ret);
 }
 static struct CsvFieldDef fields_ENpcBase[] = {
@@ -237,7 +234,9 @@ static void load_sheet(struct load_sheet_params params)
     csv_reader_nextrow(&reader, &(params.scratch)); // skip third row
 
     // read rows
+    char *sp = params.scratch.sp;
     for (;;) {
+        params.scratch.sp = sp;
         struct string *row = csv_reader_nextrow(&reader, &(params.scratch));
         if (!row) break;
 
@@ -357,6 +356,10 @@ bool SheetManager_loadFromCsv(struct SheetManager *manager, struct string csv_di
     });
 
     struct ENpc *dm = (struct ENpc *)hashmap_get(&(manager->ENpcIndex), hashmap_hash32(1000063));
+    size_t item_count = array_length(manager->Item);
+    size_t npc_count = array_length(manager->ENpc);
+
+
 
     arena_cleanup(&scratch);
     return true;

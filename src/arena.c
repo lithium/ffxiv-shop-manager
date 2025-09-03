@@ -64,10 +64,14 @@ struct allocator *arena_allocator(struct arena *arena)
     return &(arena->as_allocator);
 }
 
+#include <assert.h>
 struct string *arena_copystring(struct arena *arena, struct string s)
 {
     struct string *ret = arena_new(arena, struct string, 1);
     ret->data = arena_new(arena, char, s.length);
+    if (ret->data == NULL) {
+        assert(ret->data != NULL);
+    }
     ret->length = s.length;
     memcpy(ret->data, s.data, s.length);
     return ret;

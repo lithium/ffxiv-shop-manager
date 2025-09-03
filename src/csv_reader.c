@@ -51,59 +51,63 @@ ssize_t csv_reader_read_into_chunk(struct csv_reader *reader)
 
 struct string *csv_reader_nextrow(struct csv_reader *reader, struct arena *arena)
 {
-    if (reader->chunkPtr.length < 1) {
-        ssize_t bytes_read = csv_reader_read_into_chunk(reader);
-        if (bytes_read < 1) {
-            return NULL;
+    struct string *fields = struct_array(struct string, arena_allocator(arena));
+
+    for (;;) {
+        if (reader->chunkPtr.length < 1) {
+            ssize_t bytes_read = csv_reader_read_into_chunk(reader);
+            if (bytes_read < 1) {
+                return NULL;
+            }
+        }
+
+        while (reader->chunkPtr.length > 0) {
+            struct string f = {0};
+            if (reader->chunkPtr.data[0] == '\r' && reader->chunkPtr.length > 1 && reader->chunkPtr.data[1] == '\n') {
+                reader->chunkPtr = string_advance(reader->chunkPtr, 2);
+                return fields;
+            }
+            else if (reader->chunkPtr.data[0] == '\n') {
+                reader->chunkPtr = string_advance(reader->chunkPtr, 1);
+                return fields;
+            }
+            else if (reader->chunkPtr.data[0] == '"') {
+                f.data = reader->chunkPtr.data+1;
+                reader->chunkPtr = string_advance(reader->chunkPtr, 1);
+                ptrdiff_t o = string_char_escaped(reader->chunkPtr, '"', '"');
+                while (o == -1) {
+                    // end of chunk before next token found
+                    ssize_t bytes_read = csv_reader_read_into_chunk(reader);
+                    if (bytes_read < 1) {
+                        return NULL;
+                    }
+                    o = string_char_escaped(reader->chunkPtr, '"', '"');
+                }
+                f.length = o;
+                reader->chunkPtr = string_advance(reader->chunkPtr, f.length + 1);
+                if (reader->chunkPtr.data[reader->chunkPtr.length - 1] == ',') {
+                    reader->chunkPtr = string_advance(reader->chunkPtr, 1);
+                }
+            } else {
+                f.data = reader->chunkPtr.data;
+                //ptrdiff_t o = string_char(reader->chunkPtr, ',');
+                ptrdiff_t o = string_find_any(reader->chunkPtr, struct_string(",\r\n"));
+                while (o == -1) {
+                    // end of chunk
+                    ssize_t bytes_read = csv_reader_read_into_chunk(reader);
+                    if (bytes_read < 1) {
+                        return NULL;
+                    }
+                    o = string_find_any(reader->chunkPtr, struct_string(",\r\n"));
+                }
+                f.length = o;
+                reader->chunkPtr = string_advance(reader->chunkPtr, f.length + 1);
+            }
+            array_append(fields, *arena_copystring(arena, f));
         }
     }
 
-    struct string *fields = struct_array(struct string, arena_allocator(arena));
-    while (reader->chunkPtr.length > 0) {
-        struct string f = {0};
-        if (reader->chunkPtr.data[0] == '\r' && reader->chunkPtr.length > 1 && reader->chunkPtr.data[1] == '\n') {
-            reader->chunkPtr = string_advance(reader->chunkPtr, 2);
-            break;
-        }
-        else if (reader->chunkPtr.data[0] == '\n') {
-            reader->chunkPtr = string_advance(reader->chunkPtr, 1);
-            break;
-        }
-        else if (reader->chunkPtr.data[0] == '"') {
-            f.data = reader->chunkPtr.data+1;
-            reader->chunkPtr = string_advance(reader->chunkPtr, 1);
-            ptrdiff_t o = string_char_escaped(reader->chunkPtr, '"', '"');
-            while (o == -1) {
-                // end of chunk before next token found
-                ssize_t bytes_read = csv_reader_read_into_chunk(reader);
-                if (bytes_read < 1) {
-                    return NULL;
-                }
-                o = string_char_escaped(reader->chunkPtr, '"', '"');
-            }
-            f.length = o;
-            reader->chunkPtr = string_advance(reader->chunkPtr, f.length + 1);
-            if (reader->chunkPtr.data[reader->chunkPtr.length] == ',') {
-                reader->chunkPtr = string_advance(reader->chunkPtr, 1);
-            }
-        } else {
-            f.data = reader->chunkPtr.data;
-            //ptrdiff_t o = string_char(reader->chunkPtr, ',');
-            ptrdiff_t o = string_find_any(reader->chunkPtr, struct_string(",\r\n"));
-            while (o == -1) {
-                // end of chunk
-                ssize_t bytes_read = csv_reader_read_into_chunk(reader);
-                if (bytes_read < 1) {
-                    return NULL;
-                }
-                o = string_find_any(reader->chunkPtr, struct_string(",\r\n"));
-            }
-            f.length = o;
-            reader->chunkPtr = string_advance(reader->chunkPtr, f.length + 1);
-        }
-        array_append(fields, f);
-    }
-    return fields;
+    return NULL;
 }
 
 
