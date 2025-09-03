@@ -13,37 +13,14 @@
 
 
 
-struct ExVersion {
-    struct string id;
-    struct string name;
-};
-
-
-
-
-#include <string.h>  // memcpy
-struct string *string_copyto(struct arena *arena, struct string s)
-{
-    struct string *ret = arena_new(arena, struct string, 1);
-    ret->data = arena_new(arena, char, s.length);
-    ret->length = s.length;
-    memcpy(ret->data, s.data, s.length);
-    return ret;
- }
-
-
-
 #include <fcntl.h>  // open
 
 static int test_csv_reader() {
-    struct arena perm = arena_create(0x100000, &kLibcAllocator);
-    struct arena scratch = arena_create(0x100000, &kLibcAllocator);
+    struct arena scratch = arena_create(0x200000, &kLibcAllocator);
 
-    int fd = open("/home/wiggins/src/ffxiv-shop-manager/.xiv-cache/ExVersion.csv", O_RDONLY);
+    int fd = open("/home/wiggins/src/ffxiv-shop-manager/.xiv-cache/Item.csv", O_RDONLY);
     struct ioreader_libc ioreader = {0};
     ioreader_libc_init(&ioreader, fd);
-
-    // SDL_IOStream *ios = SDL_IOFromFile("path.csv", "r");
 
     struct csv_reader reader = csv_reader_create(&(ioreader.as_ioreader), arena_allocator(&scratch));
 
@@ -58,27 +35,28 @@ static int test_csv_reader() {
         if (string_equals(headers[i], struct_string("#"))) {
             idFieldIdx = i;
         }
-        else if (string_equals(headers[i], struct_string("Name"))) {
+        else if (string_equals(headers[i], struct_string("Singular"))) {
             nameFieldIdx = i;
         }
     }
 
-    struct ExVersion *versions = struct_array(struct ExVersion, arena_allocator(&perm));
-
     // parse rows
+    char *sp = scratch.sp;
     bool lines_available = true;
+    unsigned line_count = 0;
+    struct string id = {0};
+    struct string name = {0};
     while (lines_available) {
+        scratch.sp = sp; // reset scratch
         struct string *row = csv_reader_nextrow(&reader, &scratch);
         if (!row) {
             lines_available = false;
             break;
         }
+        id = row[idFieldIdx];
+        name = row[nameFieldIdx];
 
-        struct ExVersion version = {
-            .id = *string_copyto(&perm, row[idFieldIdx]),
-            .name = *string_copyto(&perm, row[nameFieldIdx]),
-        };
-        array_append(versions, version);
+        line_count++;
     }
 
     return 0;

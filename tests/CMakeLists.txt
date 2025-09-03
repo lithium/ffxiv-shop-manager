@@ -26,8 +26,6 @@ add_executable(test_csv_reader test_csv_reader.c
     ../src/ioreader_impl_libc.h
     ../src/ioreader_impl_libc.h
     ../src/ioreader_impl_libc.c
-    ../src/ringbuffer.h
-    ../src/ringbuffer.c
     ../src/arena.h
     ../src/arena.c
     ../src/csv_reader.h

@@ -9,8 +9,6 @@ add_executable(ffxiv-shop-manager main.cpp
     struct_string.c
     hashmap.c
     allocator_impl_libc.c
-    ringbuffer.h
-    ringbuffer.c
     allocator_impl_libc.h
     arena.h
     arena.c
@@ -33,7 +31,6 @@ target_link_libraries(ffxiv-shop-manager
     SDL3::SDL3
     SDL3_image::SDL3_image
     imgui
-    m
 )
 
 

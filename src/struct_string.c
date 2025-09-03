@@ -46,6 +46,14 @@ struct string string_token(struct string *s, struct string delim)
     return (struct string){.data = NULL, .length = 0};
 }
 
+ptrdiff_t string_find_any(struct string s, struct string cs)
+{
+    for (ptrdiff_t i = 0; i < s.length; i++) {
+        ptrdiff_t x = string_char(cs, s.data[i]);
+        if (x != -1) return i;
+    }
+    return -1;
+}
 ptrdiff_t string_char(struct string s, char c)
 {
     for (ptrdiff_t i = 0; i < s.length; i++) {
