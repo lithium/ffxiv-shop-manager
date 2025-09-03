@@ -2,12 +2,16 @@
 
 #include "../struct_array.h"
 #include "../struct_string.h"
+#include "../hashmap.h"
 #include "../arena.h"
 
 #include "sheet_shopitem.h"
 
 struct SheetManager {
     bool loaded;
+    struct ExVersion *ExVersion;
+    struct hashmap ExVersionIndex;
+
     struct array ItemUiCategory;
     struct array ItemSearchCategory;
     struct array Item;
@@ -16,7 +20,8 @@ struct SheetManager {
     struct array PlaceName;
     struct array Map;
     struct array TerritoryType;
-    struct ExVersion *ExVersion;
+
+
     struct array SpecialShop;
     struct array FateShop;
     struct arena arena;

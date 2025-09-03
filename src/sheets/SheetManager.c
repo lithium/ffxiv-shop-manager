@@ -8,12 +8,19 @@
 #include "../ioreader_impl_libc.h"
 
 
+struct CsvFieldDef {
+    struct string name;
+    signed *fieldIdx;
+};
+
+
 
 void SheetManager_init(struct SheetManager *manager, struct allocator *allocator)
 {
     memset(manager, 0, sizeof(struct SheetManager));
     manager->allocator = allocator;
     arena_init(&(manager->arena), 0x3200000, allocator);  // 50MB
+
 }
 
 void SheetManager_cleanup(struct SheetManager *manager)
@@ -24,30 +31,14 @@ void SheetManager_cleanup(struct SheetManager *manager)
 
 
 
-struct FieldDef {
-    struct string name;
-    signed *fieldIdx;
-};
 
-static unsigned find_header_fields(struct string *headers, size_t field_count, struct FieldDef fields[static field_count])
-{
-    unsigned fieldsFound = 0;
-    for (unsigned h=0; h < array_length(headers); h++) {
-        for (unsigned f = 0; f < field_count; f++) {
-            if (string_equals(headers[h], fields[f].name)) {
-                *(fields[f].fieldIdx) = h;
-                if (++fieldsFound >= field_count) {
-                    return fieldsFound;
-                }
-            }
-        }
-    }
-    return fieldsFound;
-}
 
+/*
+ * ExVersion
+ */
 static signed fieldExVersion_id = -1;
 static signed fieldExVersion_name = -1;
-static struct FieldDef fieldsExVersion[] = {
+static struct CsvFieldDef fieldsExVersion[] = {
     {.name = struct_string("#"), .fieldIdx = &fieldExVersion_id},
     {.name = struct_string("Name"), .fieldIdx = &fieldExVersion_name},
 };
@@ -74,12 +65,28 @@ static struct string path_join(struct string dirname, struct string filename, st
     return ret;
 }
 
+static unsigned find_header_fields(struct string *headers, size_t field_count, struct CsvFieldDef fields[static field_count])
+{
+    unsigned fieldsFound = 0;
+    for (unsigned h=0; h < array_length(headers); h++) {
+        for (unsigned f = 0; f < field_count; f++) {
+            if (string_equals(headers[h], fields[f].name)) {
+                *(fields[f].fieldIdx) = h;
+                if (++fieldsFound >= field_count) {
+                    return fieldsFound;
+                }
+            }
+        }
+    }
+    return fieldsFound;
+}
+
 static void load_sheet(
     struct SheetManager *manager,
     struct string csv_directory_path,
     struct string sheet_name,
     unsigned field_count,
-    struct FieldDef fields[static field_count],
+    struct CsvFieldDef fields[static field_count],
     void (*callback)(struct SheetManager *manager, struct string *row, struct arena scratch),
     struct arena scratch
 ) {
@@ -105,10 +112,12 @@ static void load_sheet(
 }
 
 
+
 bool SheetManager_loadFromCsv(struct SheetManager *manager, struct string csv_directory_path)
 {
     struct arena scratch = arena_create(0x1000000, manager->allocator); // 16MB
 
+    //ExVersion
     manager->ExVersion = struct_array(struct ExVersion, arena_allocator(&(manager->arena)));
     load_sheet(
         manager,
@@ -119,7 +128,16 @@ bool SheetManager_loadFromCsv(struct SheetManager *manager, struct string csv_di
         sheet_callback_ExVersion,
         scratch
     );
+    unsigned version_count = array_length(manager->ExVersion);
+    hashmap_init(&(manager->ExVersionIndex), version_count, manager->allocator);
+    for (unsigned i = 0; i < version_count; i++) {
+        struct ExVersion *version = &manager->ExVersion[i];
+        hashmap_key32 key = hashmap_hash32(version->id);
+        hashmap_put(&(manager->ExVersionIndex), key, version);
+    }
 
 
     return true;
 }
+
+
