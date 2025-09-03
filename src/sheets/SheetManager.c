@@ -50,7 +50,7 @@ static signed field_priceLow = -1;
 /*
  * ExVersion
  */
-static struct CsvFieldDef fieldsExVersion[] = {
+static struct CsvFieldDef fields_ExVersion[] = {
     {.name = struct_string("#"), .fieldIdx = &field_id},
     {.name = struct_string("Name"), .fieldIdx = &field_name},
 };
@@ -67,7 +67,7 @@ static void sheet_row_ExVersion(struct SheetManager *manager, struct string *row
 /*
  * ItemUICategory
  */
-static struct CsvFieldDef fieldsItemsUICategory[] = {
+static struct CsvFieldDef fields_ItemUICategory[] = {
     {.name = struct_string("#"), .fieldIdx = &field_id},
     {.name = struct_string("Name"), .fieldIdx = &field_name},
     {.name = struct_string("Icon"), .fieldIdx = &field_icon},
@@ -88,9 +88,32 @@ static void sheet_row_ItemUICategory(struct SheetManager *manager, struct string
 
 
 /*
+ * ItemSearchCategory
+ */
+static struct CsvFieldDef fields_ItemSearchCategory[] = {
+    {.name = struct_string("#"), .fieldIdx = &field_id},
+    {.name = struct_string("Name"), .fieldIdx = &field_name},
+    {.name = struct_string("Icon"), .fieldIdx = &field_icon},
+    {.name = struct_string("Category"), .fieldIdx = &field_searchCategory},
+    {.name = struct_string("Order"), .fieldIdx = &field_orderMajor},
+};
+static void sheet_row_ItemSearchCategory(struct SheetManager *manager, struct string *row, struct arena scratch)
+{
+    struct ItemSearchCategory ret = {
+        .id = string_parse_long(row[field_id], 10),
+        .name = *arena_copystring(&(manager->arena), row[field_name]),
+        .icon = *arena_copystring(&(manager->arena), row[field_icon]),
+        .category = string_parse_long(row[field_searchCategory], 10),
+        .order = string_parse_long(row[field_orderMajor], 10),
+    };
+    array_append(manager->ItemSearchCategory, ret);
+}
+
+
+/*
  * Item
  */
-static struct CsvFieldDef fieldsItem[] = {
+static struct CsvFieldDef fields_Item[] = {
     {.name = struct_string("#"), .fieldIdx = &field_id},
     {.name = struct_string("Name"), .fieldIdx = &field_name},
     {.name = struct_string("NamePlural"), .fieldIdx = &field_namePlural},
@@ -215,8 +238,8 @@ bool SheetManager_loadFromCsv(struct SheetManager *manager, struct string csv_di
         .manager = manager,
         .csv_directory_path = csv_directory_path,
         .sheet_name = struct_string("ExVersion.csv"),
-        .field_count = countof(fieldsExVersion),
-        .fields = fieldsExVersion,
+        .field_count = countof(fields_ExVersion),
+        .fields = fields_ExVersion,
         .row_fn = sheet_row_ExVersion,
         .collectionArray = manager->ExVersion,
         .memberSize = sizeof(struct ExVersion),
@@ -231,13 +254,29 @@ bool SheetManager_loadFromCsv(struct SheetManager *manager, struct string csv_di
         .manager = manager,
         .csv_directory_path = csv_directory_path,
         .sheet_name = struct_string("ItemUICategory.csv"),
-        .field_count = countof(fieldsItemsUICategory),
-        .fields = fieldsItemsUICategory,
+        .field_count = countof(fields_ItemUICategory),
+        .fields = fields_ItemUICategory,
         .row_fn = sheet_row_ItemUICategory,
         .collectionArray = manager->ItemUICategory,
         .memberSize = sizeof(struct ItemUICategory),
         .keyOffset = offsetof(struct ItemUICategory, id),
         .hashIndex = &(manager->ItemUICategoryIndex),
+        .scratch = scratch,
+    });
+
+    //ItemSearchCategory
+    manager->ItemSearchCategory = (struct ItemSearchCategory *)array_create(sizeof(struct ItemSearchCategory), 0x80, perm_allocator);
+    load_sheet((struct load_sheet_params){
+        .manager = manager,
+        .csv_directory_path = csv_directory_path,
+        .sheet_name = struct_string("ItemSearchCategory.csv"),
+        .field_count = countof(fields_ItemSearchCategory),
+        .fields = fields_ItemSearchCategory,
+        .row_fn = sheet_row_ItemSearchCategory,
+        .collectionArray = manager->ItemSearchCategory,
+        .memberSize = sizeof(struct ItemSearchCategory),
+        .keyOffset = offsetof(struct ItemSearchCategory, id),
+        .hashIndex = &(manager->ItemSearchCategoryIndex),
         .scratch = scratch,
     });
 
@@ -247,8 +286,8 @@ bool SheetManager_loadFromCsv(struct SheetManager *manager, struct string csv_di
         .manager = manager,
         .csv_directory_path = csv_directory_path,
         .sheet_name = struct_string("Item.csv"),
-        .field_count = countof(fieldsItem),
-        .fields = fieldsItem,
+        .field_count = countof(fields_Item),
+        .fields = fields_Item,
         .row_fn = sheet_row_Item,
         .collectionArray = manager->Item,
         .memberSize = sizeof(struct Item),
