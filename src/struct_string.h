@@ -15,6 +15,7 @@ struct string {
 signed string_compare(struct string a, struct string b);
 signed string_comparen(struct string a, struct string b, size_t n);
 bool string_equals(struct string a, struct string b);
+bool string_startswith(struct string a, struct string b);
 
 struct string string_token(struct string *s, struct string delim);
 
@@ -24,3 +25,4 @@ ptrdiff_t string_char_escaped(struct string s, char c, char escape);
 struct string string_advance(struct string s, ptrdiff_t n);
 
 long string_parse_long(struct string s, int base);
+

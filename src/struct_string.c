@@ -22,6 +22,10 @@ bool string_equals(struct string a, struct string b)
 {
     return string_compare(a, b) == 0;
 }
+bool string_startswith(struct string a, struct string b)
+{
+    return string_comparen(a, b, b.length) == 0;
+}
 
 struct string string_token(struct string *s, struct string delim)
 {

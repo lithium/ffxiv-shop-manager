@@ -166,6 +166,18 @@ static void sheet_row_ENpcBase(struct SheetManager *manager, struct string *head
     int_fast32_t npcId = string_parse_long(row[field_id], 10);
     hashmap_key32 key = hashmap_hash32(npcId);
     struct ENpc *npc = (struct ENpc *)hashmap_get(&(manager->ENpcIndex), key);
+
+    if (npc) {
+        struct string prefix = struct_string("ENpcData[");
+        for (int i = 0; i < array_length(headers); i++) {
+            if (string_startswith(headers[i], prefix)) {
+                struct string idxstr = string_advance(headers[i], prefix.length);
+                idxstr.length -= 1; // trim ]
+                long idx = string_parse_long(idxstr, 10);
+                npc->enpcData[idx] = string_parse_long(row[i], 10);
+            }
+        }
+    }
 }
 
 
@@ -355,10 +367,9 @@ bool SheetManager_loadFromCsv(struct SheetManager *manager, struct string csv_di
         .scratch = scratch,
     });
 
-    struct ENpc *dm = (struct ENpc *)hashmap_get(&(manager->ENpcIndex), hashmap_hash32(1000063));
     size_t item_count = array_length(manager->Item);
     size_t npc_count = array_length(manager->ENpc);
-
+    struct ENpc *wilmetta = (struct ENpc *)hashmap_get(&(manager->ENpcIndex), hashmap_hash32(1037312));
 
 
     arena_cleanup(&scratch);
