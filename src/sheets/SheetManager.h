@@ -21,7 +21,10 @@ struct SheetManager {
     struct Item *Item;
     struct hashmap ItemIndex;
 
-    struct array ENpc;
+    struct ENpc *ENpc;
+    struct hashmap ENpcIndex;
+
+
     struct array Level;
     struct array PlaceName;
     struct array Map;

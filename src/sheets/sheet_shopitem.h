@@ -38,7 +38,6 @@ struct ENpc {
     int_fast32_t id;
     struct string name;
     struct string title;
-    int_fast32_t mapId;
     int_fast32_t enpcData[32];
 };
 

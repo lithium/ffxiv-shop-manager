@@ -37,6 +37,7 @@ void SheetManager_cleanup(struct SheetManager *manager)
 static signed field_id = -1;
 static signed field_name = -1;
 static signed field_namePlural = -1;
+static signed field_title = -1;
 static signed field_description = -1;
 static signed field_icon = -1;
 static signed field_uiCategory = -1;
@@ -54,7 +55,7 @@ static struct CsvFieldDef fields_ExVersion[] = {
     {.name = struct_string("#"), .fieldIdx = &field_id},
     {.name = struct_string("Name"), .fieldIdx = &field_name},
 };
-static void sheet_row_ExVersion(struct SheetManager *manager, struct string *row, struct arena scratch)
+static void sheet_row_ExVersion(struct SheetManager *manager, struct string *headers, struct string *row, struct arena scratch)
 {
     struct ExVersion version = {
         .id = string_parse_long(row[field_id], 10),
@@ -74,7 +75,7 @@ static struct CsvFieldDef fields_ItemUICategory[] = {
     {.name = struct_string("Order{Minor}"), .fieldIdx = &field_orderMinor},
     {.name = struct_string("Order{Major}"), .fieldIdx = &field_orderMajor},
 };
-static void sheet_row_ItemUICategory(struct SheetManager *manager, struct string *row, struct arena scratch)
+static void sheet_row_ItemUICategory(struct SheetManager *manager, struct string *headers, struct string *row, struct arena scratch)
 {
     struct ItemUICategory ret = {
         .id = string_parse_long(row[field_id], 10),
@@ -97,7 +98,7 @@ static struct CsvFieldDef fields_ItemSearchCategory[] = {
     {.name = struct_string("Category"), .fieldIdx = &field_searchCategory},
     {.name = struct_string("Order"), .fieldIdx = &field_orderMajor},
 };
-static void sheet_row_ItemSearchCategory(struct SheetManager *manager, struct string *row, struct arena scratch)
+static void sheet_row_ItemSearchCategory(struct SheetManager *manager, struct string *headers, struct string *row, struct arena scratch)
 {
     struct ItemSearchCategory ret = {
         .id = string_parse_long(row[field_id], 10),
@@ -116,7 +117,7 @@ static void sheet_row_ItemSearchCategory(struct SheetManager *manager, struct st
 static struct CsvFieldDef fields_Item[] = {
     {.name = struct_string("#"), .fieldIdx = &field_id},
     {.name = struct_string("Name"), .fieldIdx = &field_name},
-    {.name = struct_string("NamePlural"), .fieldIdx = &field_namePlural},
+    {.name = struct_string("Plural"), .fieldIdx = &field_namePlural},
     {.name = struct_string("Description"), .fieldIdx = &field_description},
     {.name = struct_string("Icon"), .fieldIdx = &field_icon},
     {.name = struct_string("ItemUICategory"), .fieldIdx = &field_uiCategory},
@@ -124,7 +125,7 @@ static struct CsvFieldDef fields_Item[] = {
     {.name = struct_string("Price{Mid}"), .fieldIdx = &field_priceMid},
     {.name = struct_string("Price{Low}"), .fieldIdx = &field_priceLow},
 };
-static void sheet_row_Item(struct SheetManager *manager, struct string *row, struct arena scratch)
+static void sheet_row_Item(struct SheetManager *manager, struct string *headers, struct string *row, struct arena scratch)
 {
     struct Item ret = {
         .id = string_parse_long(row[field_id], 10),
@@ -140,6 +141,35 @@ static void sheet_row_Item(struct SheetManager *manager, struct string *row, str
     array_append(manager->Item, ret);
 }
 
+/*
+ * ENpc
+ */
+static struct CsvFieldDef fields_ENpcResident[] = {
+    {.name = struct_string("#"), .fieldIdx = &field_id},
+    {.name = struct_string("Singular"), .fieldIdx = &field_name},
+    {.name = struct_string("Title"), .fieldIdx = &field_title},
+};
+static void sheet_row_ENpc(struct SheetManager *manager, struct string *headers, struct string *row, struct arena scratch)
+{
+    struct ENpc ret = {
+        .id = string_parse_long(row[field_id], 10),
+        .name = *arena_copystring(&(manager->arena), row[field_name]),
+        .title = *arena_copystring(&(manager->arena), row[field_title]),
+    };
+    if (ret.name.length > 0) {
+        int foo = 55;
+    }
+    array_append(manager->ENpc, ret);
+}
+static struct CsvFieldDef fields_ENpcBase[] = {
+    {.name = struct_string("#"), .fieldIdx = &field_id},
+};
+static void sheet_row_ENpcBase(struct SheetManager *manager, struct string *headers, struct string *row, struct arena scratch)
+{
+    int_fast32_t npcId = string_parse_long(row[field_id], 10);
+    hashmap_key32 key = hashmap_hash32(npcId);
+    struct ENpc *npc = (struct ENpc *)hashmap_get(&(manager->ENpcIndex), key);
+}
 
 
 
@@ -167,6 +197,7 @@ static unsigned find_header_fields(struct string *headers, size_t field_count, s
                 if (++fieldsFound >= field_count) {
                     return fieldsFound;
                 }
+                break;
             }
         }
     }
@@ -182,7 +213,7 @@ struct load_sheet_params {
     struct string sheet_name;
     unsigned field_count;
     struct CsvFieldDef *fields;
-    void (*row_fn)(struct SheetManager *manager, struct string *row, struct arena scratch);
+    void (*row_fn)(struct SheetManager *manager, struct string *headers, struct string *row, struct arena scratch);
     void *collectionArray;
     size_t memberSize;
     ptrdiff_t keyOffset;
@@ -210,17 +241,19 @@ static void load_sheet(struct load_sheet_params params)
         struct string *row = csv_reader_nextrow(&reader, &(params.scratch));
         if (!row) break;
 
-        params.row_fn(params.manager, row, params.scratch);
+        params.row_fn(params.manager, headers, row, params.scratch);
     }
 
     // build index
-    unsigned row_count = array_length(params.collectionArray);
-    hashmap_init(params.hashIndex, row_count, arena_allocator(&(params.manager->arena)));
-    for (unsigned i = 0; i < row_count; i++) {
-        void *value = params.collectionArray + (params.memberSize * i);
-        int_fast32_t *keyp = (int_fast32_t *)(value + params.keyOffset);
-        hashmap_key32 key = hashmap_hash32(*keyp);
-        hashmap_put(params.hashIndex, key, value);
+    if (params.collectionArray) {
+        unsigned row_count = array_length(params.collectionArray);
+        hashmap_init(params.hashIndex, row_count, arena_allocator(&(params.manager->arena)));
+        for (unsigned i = 0; i < row_count; i++) {
+            void *value = params.collectionArray + (params.memberSize * i);
+            int_fast32_t *keyp = (int_fast32_t *)(value + params.keyOffset);
+            hashmap_key32 key = hashmap_hash32(*keyp);
+            hashmap_put(params.hashIndex, key, value);
+        }
     }
 }
 
@@ -247,6 +280,7 @@ bool SheetManager_loadFromCsv(struct SheetManager *manager, struct string csv_di
         .hashIndex = &(manager->ExVersionIndex),
         .scratch = scratch,
     });
+
 
     //ItemUICategory
     manager->ItemUICategory = (struct ItemUICategory *)array_create(sizeof(struct ItemUICategory), 0x80, perm_allocator);
@@ -296,6 +330,33 @@ bool SheetManager_loadFromCsv(struct SheetManager *manager, struct string csv_di
         .scratch = scratch,
     });
 
+    //ENpc
+    manager->ENpc = (struct ENpc *)array_create(sizeof(struct ENpc), 0x10000, perm_allocator);
+    load_sheet((struct load_sheet_params){
+        .manager = manager,
+        .csv_directory_path = csv_directory_path,
+        .sheet_name = struct_string("ENpcResident.csv"),
+        .field_count = countof(fields_ENpcResident),
+        .fields = fields_ENpcResident,
+        .row_fn = sheet_row_ENpc,
+        .collectionArray = manager->ENpc,
+        .memberSize = sizeof(struct ENpc),
+        .keyOffset = offsetof(struct ENpc, id),
+        .hashIndex = &(manager->ENpcIndex),
+        .scratch = scratch,
+    });
+    load_sheet((struct load_sheet_params){
+        .manager = manager,
+        .csv_directory_path = csv_directory_path,
+        .sheet_name = struct_string("ENpcBase.csv"),
+        .field_count = countof(fields_ENpcBase),
+        .fields = fields_ENpcBase,
+        .row_fn = sheet_row_ENpcBase,
+        .collectionArray = NULL,
+        .scratch = scratch,
+    });
+
+    struct ENpc *dm = (struct ENpc *)hashmap_get(&(manager->ENpcIndex), hashmap_hash32(1000063));
 
     arena_cleanup(&scratch);
     return true;
