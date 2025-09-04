@@ -65,6 +65,86 @@ SDL_AppResult scene_startup_event(struct app *app, SDL_Event *event)
 }
 
 
+static bool versions_table(struct app *app)
+{
+    int version_count = array_length(app->sheetManager.ExVersion);
+    int column_count = 2;
+
+    ImGui::Begin("ExVersion", NULL);
+
+    if (ImGui::BeginTable("ExVersions", column_count, ImGuiTableFlags_Resizable)) {
+
+        ImGui::TableSetupColumn("#", ImGuiTableColumnFlags_WidthFixed, 25.0);
+        ImGui::TableSetupColumn("Name");
+        ImGui::TableHeadersRow();
+
+        for (int i=0; i < version_count; i++) {
+            struct ExVersion *version = app->sheetManager.ExVersion + i;
+            ImGui::TableNextRow();
+
+            ImGui::TableNextColumn();
+            ImGui::Text("%zu", version->id);
+
+            ImGui::TableNextColumn();
+            ImGui::TextUnformatted(version->name.data, version->name.data + version->name.length);
+        }
+        ImGui::EndTable();
+    }
+
+    ImGui::End();
+
+    return true;
+}
+
+static bool items_table(struct app *app)
+{
+    int item_count = array_length(app->sheetManager.Item);
+    int column_count = 4;
+
+    ImGui::Begin("Item", NULL);
+
+    if (ImGui::BeginTable("Items", column_count, ImGuiTableFlags_Resizable)) {
+        ImGui::TableSetupColumn("#", ImGuiTableColumnFlags_WidthFixed, 25.0);
+        ImGui::TableSetupColumn("Name");
+        ImGui::TableSetupColumn("UI Category");
+        ImGui::TableSetupColumn("Description");
+        ImGui::TableHeadersRow();
+
+        ImGuiListClipper clipper;
+        clipper.Begin(item_count);
+        while(clipper.Step()) {
+            for (int i=clipper.DisplayStart; i < clipper.DisplayEnd; i++) {
+                struct Item *item = app->sheetManager.Item + i;
+                hashmap_key32 key = hashmap_hash32(item->uiCategoryId);
+                struct ItemUICategory *category = (struct ItemUICategory *)hashmap_get(&(app->sheetManager.ItemUICategoryIndex), key);
+                ImGui::TableNextRow();
+
+                ImGui::TableNextColumn();
+                ImGui::Text("%zu", item->id);
+
+                ImGui::TableNextColumn();
+                ImGui::TextUnformatted(item->name.data, item->name.data + item->name.length);
+
+                ImGui::TableNextColumn();
+                if (category) {
+                ImGui::TextUnformatted(category->name.data, category->name.data + category->name.length);
+                }
+
+                ImGui::TableNextColumn();
+                ImGui::TextUnformatted(item->description.data, item->description.data + item->description.length);
+            }
+        }
+        ImGui::EndTable();
+    }
+
+    ImGui::End();
+
+    return true;
+}
+
+
+
+
 SDL_AppResult scene_startup_frame(struct app *app)
 {
     if (!test_thread_finished && SDL_TryLockMutex(test_mutex)) {
@@ -80,28 +160,36 @@ SDL_AppResult scene_startup_frame(struct app *app)
 
     ImGui::SetNextWindowPos(ImVec2(0,0));
     ImGui::SetNextWindowSize(ImVec2(app->window_width, app->window_height));
+
     ImGui::Begin("main", NULL, ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove);
-    ImGui::Text("Hello, Man.");
+    if (test_thread_finished) {
+        versions_table(app);
+        items_table(app);
+    } else {
+        ImGui::Text("Loading...");
+    }
     ImGui::End();
 
-    ImGui::Render();
 
+    // render ImGuI
     SDL_SetRenderDrawColor(app->renderer, 0,0,0,255);
     SDL_RenderClear(app->renderer);
+    ImGui::Render();
     ImGui_ImplSDLRenderer3_RenderDrawData(ImGui::GetDrawData(), app->renderer);
 
 
-    SDL_FRect rect = {
+    if (!test_thread_finished) {
+        SDL_FRect rect = {
         .x=app->window_width/2 - 12,
         .y=app->window_height/2 - 12,
         .w=24,
         .h=24,
-    };
-    unsigned ticks = SDL_GetTicks();
-    float t = (ticks % 500) / 500.0f;
-    float angle = 360.0f * t;
-    SDL_RenderTextureRotated(app->renderer, spinnerTexture, NULL, &rect, angle, NULL, SDL_FLIP_NONE);
-
+        };
+        unsigned ticks = SDL_GetTicks();
+        float t = (ticks % 500) / 500.0f;
+        float angle = 360.0f * t;
+        SDL_RenderTextureRotated(app->renderer, spinnerTexture, NULL, &rect, angle, NULL, SDL_FLIP_NONE);
+    }
 
     SDL_RenderPresent(app->renderer);
 
