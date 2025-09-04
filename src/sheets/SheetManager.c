@@ -104,7 +104,7 @@ static void sheet_row_ItemUICategory(struct SheetManager *manager, struct string
             fieldIdx.orderMinor != -1 &&
             fieldIdx.orderMajor != -1);
     struct ItemUICategory ret = {
-        .id = string_parse_long(row[fieldIdx.name], 10),
+        .id = string_parse_long(row[fieldIdx.id], 10),
         .name = *arena_copystring(&(manager->arena), row[fieldIdx.name]),
         .icon = *arena_copystring(&(manager->arena), row[fieldIdx.icon]),
         .orderMinor = string_parse_long(row[fieldIdx.orderMinor], 10),

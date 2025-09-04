@@ -127,7 +127,7 @@ static bool items_table(struct app *app)
 
                 ImGui::TableNextColumn();
                 if (category) {
-                ImGui::TextUnformatted(category->name.data, category->name.data + category->name.length);
+                    ImGui::TextUnformatted(category->name.data, category->name.data + category->name.length);
                 }
 
                 ImGui::TableNextColumn();
@@ -161,14 +161,14 @@ SDL_AppResult scene_startup_frame(struct app *app)
     ImGui::SetNextWindowPos(ImVec2(0,0));
     ImGui::SetNextWindowSize(ImVec2(app->window_width, app->window_height));
 
-    ImGui::Begin("main", NULL, ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove);
     if (test_thread_finished) {
         versions_table(app);
         items_table(app);
     } else {
+        ImGui::Begin("main", NULL, ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoNavFocus);
         ImGui::Text("Loading...");
+        ImGui::End();
     }
-    ImGui::End();
 
 
     // render ImGuI
