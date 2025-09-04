@@ -9,6 +9,9 @@
 
 struct SheetManager {
     bool loaded;
+    struct arena arena;
+    struct allocator *allocator;
+
     struct ExVersion *ExVersion;
     struct hashmap ExVersionIndex;
 
@@ -39,10 +42,8 @@ struct SheetManager {
     struct SpecialShop *SpecialShop;
     struct hashmap SpecialShopIndex;
 
-
-    struct array FateShop;
-    struct arena arena;
-    struct allocator *allocator;
+    struct FateShop *FateShop;
+    struct hashmap FateShopIndex;
 };
 
 void SheetManager_init(struct SheetManager *manager, struct allocator *allocator);

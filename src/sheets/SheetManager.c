@@ -15,6 +15,7 @@ struct CsvFieldDef {
     signed *fieldIdx;
 };
 
+static bool extract_indices(struct string header, struct string prefix, signed *out_a, signed *out_b);
 
 
 void SheetManager_init(struct SheetManager *manager, struct allocator *allocator)
@@ -336,47 +337,13 @@ static void sheet_row_TerritoryType(struct SheetManager *manager, struct string 
 }
 
 /*
- * TerritoryType
+ * SpecialShop
  */
 static struct CsvFieldDef fields_SpecialShop[] = {
     {.name = struct_string("#"), .fieldIdx = &fieldIdx.id},
     {.name = struct_string("Name"), .fieldIdx = &fieldIdx.name},
     {.name = struct_string("Quest{Unlock}"), .fieldIdx = &fieldIdx.quest},
 };
-
-
-        // struct string prefix = struct_string("ENpcData[");
-        // for (int i = 0; i < array_length(headers); i++) {
-        //     if (string_startswith(headers[i], prefix)) {
-        //         struct string idxstr = string_advance(headers[i], prefix.length);
-        //         idxstr.length -= 1; // trim ]
-        //         long idx = string_parse_long(idxstr, 10);
-        //         npc->enpcData[idx] = string_parse_long(row[i], 10);
-        //     }
-        // }
-
-static bool extract_indices(struct string header, struct string prefix, signed *out_a, signed *out_b)
-{
-    ptrdiff_t first_bracket_idx = string_find_char(header, '[');
-    if (string_startswith(header, prefix) && first_bracket_idx != -1) {
-        struct string first = string_advance(header, first_bracket_idx + 1);
-        first.length = string_find_char(first, ']');
-        *out_a = string_parse_long(first, 10);
-        if (out_b != NULL) {
-            struct string second = string_advance(header, first_bracket_idx + 1);
-            ptrdiff_t second_bracket_idx = string_find_char(second, '[');
-            if (second_bracket_idx == -1) {
-                return false;
-            }
-            second = string_advance(second, second_bracket_idx+1);
-            second.length = string_find_char(second, ']');
-            *out_b = string_parse_long(second, 10);
-        }
-        return true;
-    }
-    return false;
-}
-
 static void sheet_row_SpecialShop(struct SheetManager *manager, struct string *headers, struct string *row, struct arena scratch)
 {
     assert (fieldIdx.id != -1 && fieldIdx.name != -1 && fieldIdx.quest);
@@ -392,7 +359,6 @@ static void sheet_row_SpecialShop(struct SheetManager *manager, struct string *h
     struct string currencyCountPrefix = struct_string("Count{Cost}");
     struct string questPrefix = struct_string("Quest{Item}");
     struct string achievementPrefix = struct_string("AchievementUnlock");
-
 
     int header_len = array_length(headers);
     int row_len = array_length(row);
@@ -446,6 +412,37 @@ static void sheet_row_SpecialShop(struct SheetManager *manager, struct string *h
     array_append(manager->SpecialShop, ret);
 }
 
+/*
+ * FateShop
+ */
+static struct CsvFieldDef fields_FateShop[] = {
+    {.name = struct_string("#"), .fieldIdx = &fieldIdx.id},
+};
+static void sheet_row_FateShop(struct SheetManager *manager, struct string *headers, struct string *row, struct arena scratch)
+{
+    assert (fieldIdx.id != -1);
+    struct FateShop ret = {
+        .id = string_parse_long(row[fieldIdx.id], 10),
+    };
+
+    struct string specialShopPrefix = struct_string("SpecialShop");
+    for (int i=0; i < array_length(row); i++) {
+        struct string col = row[i];
+        struct string header = i < array_length(headers) ? headers[i] : (struct string){.data = NULL, .length = 0};
+        if (!header.length) {
+            continue;
+        }
+        signed first = -1;
+        if (string_startswith(header, specialShopPrefix)) {
+            if (extract_indices(header, specialShopPrefix, &first, NULL)) {
+                assert(first >= 0 && first < 3);
+                ret.specialShopIds[first] = string_parse_long(col, 10);
+            }
+        }
+    }
+
+    array_append(manager->FateShop, ret);
+}
 
 
 
@@ -723,15 +720,53 @@ bool SheetManager_loadFromCsv(struct SheetManager *manager, struct string csv_di
         .scratch = scratch,
     });
 
+    // FateShop
+    manager->FateShop = (struct FateShop *)array_create(sizeof(struct FateShop), 0x20, perm_allocator);
+    load_sheet((struct load_sheet_params){
+        .manager = manager,
+        .csv_directory_path = csv_directory_path,
+        .sheet_name = struct_string("FateShop.csv"),
+        .field_count = countof(fields_FateShop),
+        .fields = fields_FateShop,
+        .row_fn = sheet_row_FateShop,
+        .collectionArray = manager->FateShop,
+        .memberSize = sizeof(struct FateShop),
+        .keyOffset = offsetof(struct FateShop, id),
+        .hashIndex = &(manager->FateShopIndex),
+        .scratch = scratch,
+    });
 
 
     size_t item_count = array_length(manager->Item);
     size_t npc_count = array_length(manager->ENpc);
     struct ENpc *wilmetta = (struct ENpc *)hashmap_get(&(manager->ENpcIndex), hashmap_hash32(1037312));
-    struct SpecialShop *shop = (struct SpecialShop *)hashmap_get(&(manager->SpecialShopIndex), hashmap_hash32(1770476));
+    struct SpecialShop *special_shop = (struct SpecialShop *)hashmap_get(&(manager->SpecialShopIndex), hashmap_hash32(1770476));
+    struct FateShop *fate_shop = (struct FateShop *)hashmap_get(&(manager->FateShopIndex), hashmap_hash32(1049528));
 
     arena_cleanup(&scratch);
     return true;
 }
 
 
+
+static bool extract_indices(struct string header, struct string prefix, signed *out_a, signed *out_b)
+{
+    ptrdiff_t first_bracket_idx = string_find_char(header, '[');
+    if (string_startswith(header, prefix) && first_bracket_idx != -1) {
+        struct string first = string_advance(header, first_bracket_idx + 1);
+        first.length = string_find_char(first, ']');
+        *out_a = string_parse_long(first, 10);
+        if (out_b != NULL) {
+            struct string second = string_advance(header, first_bracket_idx + 1);
+            ptrdiff_t second_bracket_idx = string_find_char(second, '[');
+            if (second_bracket_idx == -1) {
+                return false;
+            }
+            second = string_advance(second, second_bracket_idx+1);
+            second.length = string_find_char(second, ']');
+            *out_b = string_parse_long(second, 10);
+        }
+        return true;
+    }
+    return false;
+}
