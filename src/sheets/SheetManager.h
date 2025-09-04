@@ -36,8 +36,10 @@ struct SheetManager {
     struct TerritoryType *TerritoryType;
     struct hashmap TerritoryTypeIndex;
 
+    struct SpecialShop *SpecialShop;
+    struct hashmap SpecialShopIndex;
 
-    struct array SpecialShop;
+
     struct array FateShop;
     struct arena arena;
     struct allocator *allocator;

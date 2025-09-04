@@ -9,11 +9,46 @@
 #include "../src/struct_array.h"
 #include "../src/allocator_impl_libc.h"
 #include "../src/ioreader_impl_libc.h"
+#include "../src/ioreader_impl_buffer.h"
 #include "../src/csv_reader.h"
 
-
-
 #include <fcntl.h>  // open
+#include <assert.h>
+
+
+
+static char sample_csv[] = ""
+"key,0,1,2,3,4\r\n"
+"#,Zero,One,Two,,\r\n"
+"1,zero1,one1,two1,three1,four1\r\n"
+"2,zero2,one2,two2,three2,four2\r\n";
+
+
+static int test_csv_sample() {
+    struct arena scratch = arena_create(0x100000, &kLibcAllocator);
+    struct ioreader_buffer ior = {0};
+    ioreader_buffer_init(&ior, sample_csv, sizeof(sample_csv));
+    struct csv_reader reader = csv_reader_create(&(ior.as_ioreader), 0x10000, arena_allocator(&scratch));
+
+    struct string *first_row = csv_reader_nextrow(&reader, &scratch);
+    int first_row_len = array_length(first_row);
+
+    struct string *second_row = csv_reader_nextrow(&reader, &scratch);
+    int second_row_len = array_length(second_row);
+
+    assert(first_row_len == second_row_len);
+
+
+    struct string *third_row = csv_reader_nextrow(&reader, &scratch);
+    int third_row_len = array_length(third_row);
+
+    struct string *fourth_row = csv_reader_nextrow(&reader, &scratch);
+    int fourth_row_len = array_length(fourth_row);
+
+
+    return 0;
+}
+
 
 static int test_csv_reader() {
     struct arena scratch = arena_create(0x200000, &kLibcAllocator);
@@ -22,7 +57,7 @@ static int test_csv_reader() {
     struct ioreader_libc ioreader = {0};
     ioreader_libc_init(&ioreader, fd);
 
-    struct csv_reader reader = csv_reader_create(&(ioreader.as_ioreader), arena_allocator(&scratch));
+    struct csv_reader reader = csv_reader_create(&(ioreader.as_ioreader), 0x100000, arena_allocator(&scratch));
 
     csv_reader_nextrow(&reader, &scratch); // skip first row
 
@@ -65,6 +100,7 @@ static int test_csv_reader() {
 
 int main(int argc, char **argv)
 {
+    RUN_TEST(test_csv_sample);
     RUN_TEST(test_csv_reader);
 
     printf("All tests passed.\n");

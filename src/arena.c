@@ -1,5 +1,6 @@
 #include "arena.h"
 #include <string.h>  // memcpy
+#include <assert.h>
 
 void arena_init(struct arena *arena, size_t capacity, struct allocator *allocator)
 {
@@ -31,6 +32,8 @@ void *arena_alloc(struct arena *arena, size_t size, size_t count)
     size_t amount = size * count;
     size_t avail = arena->capacity - (arena->sp - arena->base);
     if (avail < 0 || amount > avail) {
+        assert(avail > 0);
+        assert(amount <= avail);
         return NULL;
     }
     void *p = arena->sp;

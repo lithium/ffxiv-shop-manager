@@ -79,16 +79,21 @@ struct TerritoryType {
 };
 
 
+
+struct SpecialShopInventory {
+    int_fast32_t itemIds[2];           //Item{Receive}
+    uint_fast32_t itemCounts[2];	   //Count{Receive}
+    int_fast32_t currencyItemIds[3];   //Item{Cost}
+    uint_fast32_t currencyCounts[3];   //Count{Cost}
+    int_fast32_t questId;			   //Quest{Item}
+    int_fast32_t achievementId;	       //AchievementUnlock
+};
+
 struct SpecialShop {
     int_fast32_t id;
     struct string name;
-    int_fast32_t itemIds[60][2];           //Item{Receive}
-    uint_fast32_t itemCounts[60][2];	   //Count{Receive}
-    int_fast32_t currencyItemIds[60][3];   //Item{Cost}
-    uint_fast32_t currencyCost[60][3];     //Count{Cost}
-    int_fast32_t questIds[60];			   //Quest{Item}
-    int_fast32_t achievementIds[60];	   //AchievementUnlock
     int_fast32_t unlockQuestId; 		   //Quest{Unlock}
+    struct SpecialShopInventory inventory[60];
 };
 
 struct FateShop {

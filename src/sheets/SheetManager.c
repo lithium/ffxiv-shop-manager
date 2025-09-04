@@ -21,7 +21,7 @@ void SheetManager_init(struct SheetManager *manager, struct allocator *allocator
 {
     memset(manager, 0, sizeof(struct SheetManager));
     manager->allocator = allocator;
-    arena_init(&(manager->arena), 0x3200000, allocator);  // 50MB
+    arena_init(&(manager->arena), 0x4000000, allocator);  // 64MB
 
 }
 
@@ -62,6 +62,7 @@ struct field_indices {
     signed nameRegion;
     signed nameZone;
     signed version;
+    signed quest;
 };
 static struct field_indices fieldIdx = {-1};
 
@@ -334,6 +335,112 @@ static void sheet_row_TerritoryType(struct SheetManager *manager, struct string 
     array_append(manager->TerritoryType, ret);
 }
 
+/*
+ * TerritoryType
+ */
+static struct CsvFieldDef fields_SpecialShop[] = {
+    {.name = struct_string("#"), .fieldIdx = &fieldIdx.id},
+    {.name = struct_string("Name"), .fieldIdx = &fieldIdx.name},
+    {.name = struct_string("Quest{Unlock}"), .fieldIdx = &fieldIdx.quest},
+};
+
+
+        // struct string prefix = struct_string("ENpcData[");
+        // for (int i = 0; i < array_length(headers); i++) {
+        //     if (string_startswith(headers[i], prefix)) {
+        //         struct string idxstr = string_advance(headers[i], prefix.length);
+        //         idxstr.length -= 1; // trim ]
+        //         long idx = string_parse_long(idxstr, 10);
+        //         npc->enpcData[idx] = string_parse_long(row[i], 10);
+        //     }
+        // }
+
+static bool extract_indices(struct string header, struct string prefix, signed *out_a, signed *out_b)
+{
+    ptrdiff_t first_bracket_idx = string_find_char(header, '[');
+    if (string_startswith(header, prefix) && first_bracket_idx != -1) {
+        struct string first = string_advance(header, first_bracket_idx + 1);
+        first.length = string_find_char(first, ']');
+        *out_a = string_parse_long(first, 10);
+        if (out_b != NULL) {
+            struct string second = string_advance(header, first_bracket_idx + 1);
+            ptrdiff_t second_bracket_idx = string_find_char(second, '[');
+            if (second_bracket_idx == -1) {
+                return false;
+            }
+            second = string_advance(second, second_bracket_idx+1);
+            second.length = string_find_char(second, ']');
+            *out_b = string_parse_long(second, 10);
+        }
+        return true;
+    }
+    return false;
+}
+
+static void sheet_row_SpecialShop(struct SheetManager *manager, struct string *headers, struct string *row, struct arena scratch)
+{
+    assert (fieldIdx.id != -1 && fieldIdx.name != -1 && fieldIdx.quest);
+    struct SpecialShop ret = {
+        .id = string_parse_long(row[fieldIdx.id], 10),
+        .name = *arena_copystring(&(manager->arena), row[fieldIdx.name]),
+        .unlockQuestId = string_parse_long(row[fieldIdx.quest], 10),
+    };
+
+    struct string itemIdPrefix = struct_string("Item{Receive}");
+    struct string itemCountPrefix = struct_string("Count{Receive}");
+    struct string currencyIdPrefix = struct_string("Item{Cost}");
+    struct string currencyCountPrefix = struct_string("Count{Cost}");
+    struct string questPrefix = struct_string("Quest{Item}");
+    struct string achievementPrefix = struct_string("AchievementUnlock");
+
+
+    int header_len = array_length(headers);
+    int row_len = array_length(row);
+
+    for (int i=0; i < array_length(headers); i++) {
+        signed first = -1;
+        signed second = -2;
+        if (string_startswith(headers[i], itemIdPrefix)) {
+            if (extract_indices(headers[i], itemIdPrefix, &first, &second)) {
+                assert(first >= 0 && first < 60 && second >= 0 && second < 2);
+                ret.inventory[first].itemIds[second] = string_parse_long(row[i], 10);
+            }
+        }
+        else if (string_startswith(headers[i], itemCountPrefix)) {
+            if (extract_indices(headers[i], itemCountPrefix, &first, &second)) {
+                assert(first >= 0 && first < 60 && second >= 0 && second < 2);
+                ret.inventory[first].itemCounts[second] = string_parse_long(row[i], 10);
+            }
+        }
+        else if (string_startswith(headers[i], currencyIdPrefix)) {
+            if (extract_indices(headers[i], currencyIdPrefix, &first, &second)) {
+                assert(first >= 0 && first < 60 && second >= 0 && second < 3);
+                ret.inventory[first].currencyItemIds[second] = string_parse_long(row[i], 10);
+            }
+        }
+        else if (string_startswith(headers[i], currencyCountPrefix)) {
+            if (extract_indices(headers[i], currencyCountPrefix, &first, &second)) {
+                assert(first >= 0 && first < 60 && second >= 0 && second < 3);
+                ret.inventory[first].currencyCounts[second] = string_parse_long(row[i], 10);
+            }
+        }
+        else if (string_startswith(headers[i], questPrefix)) {
+            if (extract_indices(headers[i], questPrefix, &first, NULL)) {
+                assert(first >= 0 && first < 60);
+                ret.inventory[first].questId = string_parse_long(row[i], 10);
+            }
+        }
+        else if (string_startswith(headers[i], achievementPrefix)) {
+            if (extract_indices(headers[i], achievementPrefix, &first, NULL)) {
+                assert(first >= 0 && first < 60);
+                ret.inventory[first].achievementId = string_parse_long(row[i], 10);
+            }
+        }
+    }
+
+    array_append(manager->SpecialShop, ret);
+}
+
 
 
 
@@ -390,7 +497,7 @@ static void load_sheet(struct load_sheet_params params)
     int fd = open(path.data, O_RDONLY);
     struct ioreader_libc ioreader = {0};
     ioreader_libc_init(&ioreader, fd);
-    struct csv_reader reader = csv_reader_create(&(ioreader.as_ioreader), arena_allocator(&(params.scratch)));
+    struct csv_reader reader = csv_reader_create(&(ioreader.as_ioreader), 0x100000, arena_allocator(&(params.scratch))); // 1mb backing buffer
 
     //set all fieldIdx fields to -1
     int field_count = sizeof(fieldIdx)/sizeof(signed);
@@ -399,13 +506,16 @@ static void load_sheet(struct load_sheet_params params)
         p[i] = -1;
     }
 
-    csv_reader_nextrow(&reader, &(params.scratch)); // skip first row
+    struct string *first_row = csv_reader_nextrow(&reader, &(params.scratch)); // skip first row
+    int first_row_len = array_length(first_row);
 
     // parse headers
     struct string *headers = csv_reader_nextrow(&reader, &(params.scratch));
     find_header_fields(headers, params.field_count, params.fields);
+    int header_len = array_length(headers);
 
-    csv_reader_nextrow(&reader, &(params.scratch)); // skip third row
+    struct string *third_row = csv_reader_nextrow(&reader, &(params.scratch)); // skip third row
+    int third_row_len = array_length(third_row);
 
     // read rows
     char *sp = params.scratch.sp;
@@ -592,12 +702,28 @@ bool SheetManager_loadFromCsv(struct SheetManager *manager, struct string csv_di
         .scratch = scratch,
     });
 
+    // SpecialShop
+    manager->SpecialShop = (struct SpecialShop *)array_create(sizeof(struct SpecialShop), 0x800, perm_allocator);
+    load_sheet((struct load_sheet_params){
+        .manager = manager,
+        .csv_directory_path = csv_directory_path,
+        .sheet_name = struct_string("SpecialShop.csv"),
+        .field_count = countof(fields_SpecialShop),
+        .fields = fields_SpecialShop,
+        .row_fn = sheet_row_SpecialShop,
+        .collectionArray = manager->SpecialShop,
+        .memberSize = sizeof(struct SpecialShop),
+        .keyOffset = offsetof(struct SpecialShop, id),
+        .hashIndex = &(manager->SpecialShopIndex),
+        .scratch = scratch,
+    });
+
 
 
     size_t item_count = array_length(manager->Item);
     size_t npc_count = array_length(manager->ENpc);
     struct ENpc *wilmetta = (struct ENpc *)hashmap_get(&(manager->ENpcIndex), hashmap_hash32(1037312));
-
+    struct SpecialShop *shop = (struct SpecialShop *)hashmap_get(&(manager->SpecialShopIndex), hashmap_hash32(1770476));
 
     arena_cleanup(&scratch);
     return true;

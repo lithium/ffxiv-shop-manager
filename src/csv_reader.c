@@ -4,20 +4,18 @@
 #include "csv_reader.h"
 #include <string.h>  // memset
 
-static const size_t kChunkSize = 0x100000;
-
-struct csv_reader csv_reader_create(struct ioreader *ioreader, struct allocator *allocator)
+struct csv_reader csv_reader_create(struct ioreader *ioreader, size_t chunkSize, struct allocator *allocator)
 {
     struct csv_reader reader = {0};
-    csv_reader_init(&reader, ioreader, allocator);
+    csv_reader_init(&reader, ioreader, chunkSize, allocator);
     return reader;
 }
-void csv_reader_init(struct csv_reader *reader, struct ioreader *ioreader, struct allocator *allocator)
+void csv_reader_init(struct csv_reader *reader, struct ioreader *ioreader, size_t chunkSize, struct allocator *allocator)
 {
     memset(reader, 0, sizeof(struct csv_reader));
     reader->ioreader = ioreader;
     reader->allocator = allocator;
-    reader->chunk.length = kChunkSize;
+    reader->chunk.length = chunkSize;
     reader->chunk.data = allocator_alloc(allocator, reader->chunk.length);
 
     reader->chunkPtr.data = reader->chunk.data;
