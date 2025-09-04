@@ -83,7 +83,7 @@ struct string *csv_reader_nextrow(struct csv_reader *reader, struct arena *arena
                 }
                 f.length = o;
                 reader->chunkPtr = string_advance(reader->chunkPtr, f.length + 1);
-                if (reader->chunkPtr.data[reader->chunkPtr.length - 1] == ',') {
+                if (reader->chunkPtr.length > 0 && reader->chunkPtr.data[0] == ',') {
                     reader->chunkPtr = string_advance(reader->chunkPtr, 1);
                 }
             } else {
@@ -100,6 +100,10 @@ struct string *csv_reader_nextrow(struct csv_reader *reader, struct arena *arena
                 }
                 f.length = o;
                 reader->chunkPtr = string_advance(reader->chunkPtr, f.length + 1);
+            }
+
+            if (f.length == 0) {
+                f.data = NULL;
             }
             array_append(fields, *arena_copystring(arena, f));
         }

@@ -397,43 +397,48 @@ static void sheet_row_SpecialShop(struct SheetManager *manager, struct string *h
     int header_len = array_length(headers);
     int row_len = array_length(row);
 
-    for (int i=0; i < array_length(headers); i++) {
+    for (int i=0; i < row_len; i++) {
+        struct string col = row[i];
+        struct string header = (i < header_len) ? headers[i] : (struct string){.data = NULL, .length = 0};
+        if (!header.length) {
+            continue;
+        }
         signed first = -1;
         signed second = -2;
-        if (string_startswith(headers[i], itemIdPrefix)) {
-            if (extract_indices(headers[i], itemIdPrefix, &first, &second)) {
+        if (string_startswith(header, itemIdPrefix)) {
+            if (extract_indices(header, itemIdPrefix, &first, &second)) {
                 assert(first >= 0 && first < 60 && second >= 0 && second < 2);
-                ret.inventory[first].itemIds[second] = string_parse_long(row[i], 10);
+                ret.inventory[first].itemIds[second] = string_parse_long(col, 10);
             }
         }
-        else if (string_startswith(headers[i], itemCountPrefix)) {
-            if (extract_indices(headers[i], itemCountPrefix, &first, &second)) {
+        else if (string_startswith(header, itemCountPrefix)) {
+            if (extract_indices(header, itemCountPrefix, &first, &second)) {
                 assert(first >= 0 && first < 60 && second >= 0 && second < 2);
-                ret.inventory[first].itemCounts[second] = string_parse_long(row[i], 10);
+                ret.inventory[first].itemCounts[second] = string_parse_long(col, 10);
             }
         }
-        else if (string_startswith(headers[i], currencyIdPrefix)) {
-            if (extract_indices(headers[i], currencyIdPrefix, &first, &second)) {
+        else if (string_startswith(header, currencyIdPrefix)) {
+            if (extract_indices(header, currencyIdPrefix, &first, &second)) {
                 assert(first >= 0 && first < 60 && second >= 0 && second < 3);
-                ret.inventory[first].currencyItemIds[second] = string_parse_long(row[i], 10);
+                ret.inventory[first].currencyItemIds[second] = string_parse_long(col, 10);
             }
         }
-        else if (string_startswith(headers[i], currencyCountPrefix)) {
-            if (extract_indices(headers[i], currencyCountPrefix, &first, &second)) {
+        else if (string_startswith(header, currencyCountPrefix)) {
+            if (extract_indices(header, currencyCountPrefix, &first, &second)) {
                 assert(first >= 0 && first < 60 && second >= 0 && second < 3);
-                ret.inventory[first].currencyCounts[second] = string_parse_long(row[i], 10);
+                ret.inventory[first].currencyCounts[second] = string_parse_long(col, 10);
             }
         }
-        else if (string_startswith(headers[i], questPrefix)) {
-            if (extract_indices(headers[i], questPrefix, &first, NULL)) {
+        else if (string_startswith(header, questPrefix)) {
+            if (extract_indices(header, questPrefix, &first, NULL)) {
                 assert(first >= 0 && first < 60);
-                ret.inventory[first].questId = string_parse_long(row[i], 10);
+                ret.inventory[first].questId = string_parse_long(col, 10);
             }
         }
-        else if (string_startswith(headers[i], achievementPrefix)) {
-            if (extract_indices(headers[i], achievementPrefix, &first, NULL)) {
+        else if (string_startswith(header, achievementPrefix)) {
+            if (extract_indices(header, achievementPrefix, &first, NULL)) {
                 assert(first >= 0 && first < 60);
-                ret.inventory[first].achievementId = string_parse_long(row[i], 10);
+                ret.inventory[first].achievementId = string_parse_long(col, 10);
             }
         }
     }
@@ -519,7 +524,7 @@ static void load_sheet(struct load_sheet_params params)
 
     // read rows
     char *sp = params.scratch.sp;
-    for (;;) {
+    for (int row_count = 0; true; row_count++) {
         params.scratch.sp = sp;
         struct string *row = csv_reader_nextrow(&reader, &(params.scratch));
         if (!row) break;

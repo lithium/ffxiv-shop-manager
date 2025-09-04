@@ -20,8 +20,8 @@
 static char sample_csv[] = ""
 "key,0,1,2,3,4\r\n"
 "#,Zero,,Two,,\r\n"
-"1,zero1,one1,two1,three1,four1\r\n"
-"2,\"\",one2,two2,three2,four2\r\n"
+"1,\"\",one1,two1,three1,four1\r\n"
+"2,zero2,one2,two2,three2,four2\r\n"
 ;
 
 
@@ -29,7 +29,7 @@ static int test_csv_sample() {
     struct arena scratch = arena_create(0x100000, &kLibcAllocator);
     struct ioreader_buffer ior = {0};
     ioreader_buffer_init(&ior, sample_csv, sizeof(sample_csv));
-    struct csv_reader reader = csv_reader_create(&(ior.as_ioreader), 0x10, arena_allocator(&scratch));
+    struct csv_reader reader = csv_reader_create(&(ior.as_ioreader), 0x1000, arena_allocator(&scratch));
 
     struct string *first_row = csv_reader_nextrow(&reader, &scratch);
     int first_row_len = array_length(first_row);
