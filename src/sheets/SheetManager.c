@@ -213,13 +213,18 @@ static void sheet_row_ENpcBase(struct SheetManager *manager, struct string *head
     struct ENpc *npc = (struct ENpc *)hashmap_get(&(manager->ENpcIndex), key);
 
     if (npc) {
-        struct string prefix = struct_string("ENpcData[");
-        for (int i = 0; i < array_length(headers); i++) {
-            if (string_startswith(headers[i], prefix)) {
-                struct string idxstr = string_advance(headers[i], prefix.length);
-                idxstr.length -= 1; // trim ]
-                long idx = string_parse_long(idxstr, 10);
-                npc->enpcData[idx] = string_parse_long(row[i], 10);
+        struct string dataPrefix = struct_string("ENpcData");
+        for (int i=0; i < array_length(row); i++) {
+            struct string col = row[i];
+            struct string header = i < array_length(headers) ? headers[i] : (struct string){.data = NULL, .length = 0};
+            if (!header.length) continue;
+
+            signed first = -1;
+            if (string_startswith(header, dataPrefix)) {
+                if (extract_indices(header, dataPrefix, &first, NULL)) {
+                    assert(first >= 0 && first < 32);
+                    npc->enpcData[first] = string_parse_long(col, 10);
+                }
             }
         }
     }
