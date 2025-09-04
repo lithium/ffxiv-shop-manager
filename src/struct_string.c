@@ -53,12 +53,12 @@ struct string string_token(struct string *s, struct string delim)
 ptrdiff_t string_find_any(struct string s, struct string cs)
 {
     for (ptrdiff_t i = 0; i < s.length; i++) {
-        ptrdiff_t x = string_char(cs, s.data[i]);
+        ptrdiff_t x = string_find_char(cs, s.data[i]);
         if (x != -1) return i;
     }
     return -1;
 }
-ptrdiff_t string_char(struct string s, char c)
+ptrdiff_t string_find_char(struct string s, char c)
 {
     for (ptrdiff_t i = 0; i < s.length; i++) {
         if (s.data[i] == c)
@@ -66,7 +66,7 @@ ptrdiff_t string_char(struct string s, char c)
     }
     return -1;
 }
-ptrdiff_t string_char_escaped(struct string s, char c, char escape)
+ptrdiff_t string_find_char_escaped(struct string s, char c, char escape)
 {
     for (ptrdiff_t i = 0; i < s.length; i++) {
         if (s.data[i] == escape && i < s.length-1 && s.data[i+1] == c) {
@@ -101,7 +101,7 @@ static double simple_pow(double base, double exponent)
         neg = true;
         exponent *= -1;
     }
-    long ret = 1;
+    double ret = 1;
     while (exponent--) {
         if (neg) {
             ret /= base;
@@ -121,4 +121,31 @@ long string_parse_long(struct string s, int base)
         ret += d * simple_pow(base, place);
     }
     return ret;
+}
+
+double string_parse_double(struct string s, int base)
+{
+    double ret = 0.0;
+    bool is_negative = false;
+    if (s.data[0] == '-') {
+        is_negative = true;
+        s = string_advance(s, 1);
+    }
+
+    ptrdiff_t decimal_idx = string_find_char(s, '.');
+    for (char *p = s.data + s.length - 1; p >= s.data; p--) {
+        ptrdiff_t i = p - s.data;
+        double digit = *p - '0';
+        if (i == decimal_idx) {
+            continue;
+        } else if (decimal_idx != -1 && i > decimal_idx) {
+            ret += digit * simple_pow(base, -1 * (i - decimal_idx));
+        } else if (decimal_idx != -1) {
+            ret += digit * simple_pow(base, decimal_idx - i - 1);
+        } else {
+            ret += digit * simple_pow(base, s.length - (p - s.data + 1));
+        }
+    }
+
+    return is_negative ? ret * -1 : ret;
 }

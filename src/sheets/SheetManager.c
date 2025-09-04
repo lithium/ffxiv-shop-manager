@@ -2,6 +2,8 @@
 
 #include <string.h>  //memset, memcpy
 #include <fcntl.h>   //open
+#include <assert.h>
+
 #define countof(a) (sizeof(a) / sizeof(*(a)))
 
 #include "../csv_reader.h"
@@ -50,7 +52,6 @@ struct field_indices {
     signed priceLow;
 };
 static struct field_indices fieldIdx = {-1};
-#include <assert.h>
 
 /*
  * ExVersion
@@ -191,6 +192,8 @@ static struct CsvFieldDef fields_ENpcBase[] = {
 };
 static void sheet_row_ENpcBase(struct SheetManager *manager, struct string *headers, struct string *row, struct arena scratch)
 {
+    assert (fieldIdx.id != -1);
+
     int_fast32_t npcId = string_parse_long(row[fieldIdx.id], 10);
     hashmap_key32 key = hashmap_hash32(npcId);
     struct ENpc *npc = (struct ENpc *)hashmap_get(&(manager->ENpcIndex), key);

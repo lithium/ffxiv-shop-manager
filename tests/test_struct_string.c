@@ -34,20 +34,20 @@ int test_string_advance()
 int test_string_char()
 {
     struct string match = struct_string("foo:bar");
-    ptrdiff_t offset = string_char(match, ':');
+    ptrdiff_t offset = string_find_char(match, ':');
     assert(offset == 3);
-    assert(string_char(match, 'X') == -1);
+    assert(string_find_char(match, 'X') == -1);
     return 0;
 }
 
 int test_string_char_escaped()
 {
     struct string match = struct_string("before\"\"after\"");
-    ptrdiff_t offset = string_char_escaped(match, '"', '"');
+    ptrdiff_t offset = string_find_char_escaped(match, '"', '"');
     assert(offset == match.length - 1);
 
     match = struct_string("\"foo\"");
-    offset = string_char_escaped(match, '"', '"');
+    offset = string_find_char_escaped(match, '"', '"');
     assert(offset == 0);
 
     return 0;
@@ -61,12 +61,25 @@ int test_string_parse_long()
     return 0;
 }
 
+int test_string_parse_double()
+{
+    double d = string_parse_double(struct_string("3.14159"), 10);
+    assert(d == (double)3.14159);
+
+    d = string_parse_double(struct_string("-1"), 10);
+    assert(d == (double)-1.0);
+
+    d = string_parse_double(struct_string("-0.186"), 10);
+    assert(d == (double)-0.186);
+}
+
 
 #include "run_test.h"
 
 #include <stdio.h>
 int main(int argc, char **argv)
 {
+    RUN_TEST(test_string_parse_double);
     RUN_TEST(test_string_parse_long);
     RUN_TEST(test_struct_string);
     RUN_TEST(test_string_advance);

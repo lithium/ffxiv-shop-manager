@@ -74,14 +74,14 @@ struct string *csv_reader_nextrow(struct csv_reader *reader, struct arena *arena
             else if (reader->chunkPtr.data[0] == '"') {
                 f.data = reader->chunkPtr.data+1;
                 reader->chunkPtr = string_advance(reader->chunkPtr, 1);
-                ptrdiff_t o = string_char_escaped(reader->chunkPtr, '"', '"');
+                ptrdiff_t o = string_find_char_escaped(reader->chunkPtr, '"', '"');
                 while (o == -1) {
                     // end of chunk before next token found
                     ssize_t bytes_read = csv_reader_read_into_chunk(reader);
                     if (bytes_read < 1) {
                         return NULL;
                     }
-                    o = string_char_escaped(reader->chunkPtr, '"', '"');
+                    o = string_find_char_escaped(reader->chunkPtr, '"', '"');
                 }
                 f.length = o;
                 reader->chunkPtr = string_advance(reader->chunkPtr, f.length + 1);

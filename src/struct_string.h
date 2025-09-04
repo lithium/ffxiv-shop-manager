@@ -20,9 +20,11 @@ bool string_startswith(struct string a, struct string b);
 struct string string_token(struct string *s, struct string delim);
 
 ptrdiff_t string_find_any(struct string s, struct string cs);
-ptrdiff_t string_char(struct string s, char c);
-ptrdiff_t string_char_escaped(struct string s, char c, char escape);
+ptrdiff_t string_find_char(struct string s, char c);
+ptrdiff_t string_find_char_escaped(struct string s, char c, char escape);
+
 struct string string_advance(struct string s, ptrdiff_t n);
 
-long string_parse_long(struct string s, int base);
 
+long string_parse_long(struct string s, int base);
+double string_parse_double(struct string s, int base);
