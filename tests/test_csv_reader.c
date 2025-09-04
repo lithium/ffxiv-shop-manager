@@ -19,33 +19,36 @@
 
 static char sample_csv[] = ""
 "key,0,1,2,3,4\r\n"
-"#,Zero,One,Two,,\r\n"
+"#,Zero,,Two,,\r\n"
 "1,zero1,one1,two1,three1,four1\r\n"
-"2,zero2,one2,two2,three2,four2\r\n";
+"2,\"\",one2,two2,three2,four2\r\n"
+;
 
 
 static int test_csv_sample() {
     struct arena scratch = arena_create(0x100000, &kLibcAllocator);
     struct ioreader_buffer ior = {0};
     ioreader_buffer_init(&ior, sample_csv, sizeof(sample_csv));
-    struct csv_reader reader = csv_reader_create(&(ior.as_ioreader), 0x10000, arena_allocator(&scratch));
+    struct csv_reader reader = csv_reader_create(&(ior.as_ioreader), 0x10, arena_allocator(&scratch));
 
     struct string *first_row = csv_reader_nextrow(&reader, &scratch);
     int first_row_len = array_length(first_row);
 
-    struct string *second_row = csv_reader_nextrow(&reader, &scratch);
-    int second_row_len = array_length(second_row);
+    struct string *headers = csv_reader_nextrow(&reader, &scratch);
+    int headers_len = array_length(headers);
 
-    assert(first_row_len == second_row_len);
+    assert(string_equals(headers[1], struct_string("Zero")));
+    assert(string_equals(headers[3], struct_string("Two")));
 
 
     struct string *third_row = csv_reader_nextrow(&reader, &scratch);
     int third_row_len = array_length(third_row);
+    assert(string_equals(third_row[2], struct_string("one1")));
 
     struct string *fourth_row = csv_reader_nextrow(&reader, &scratch);
     int fourth_row_len = array_length(fourth_row);
 
-
+    assert(string_equals(fourth_row[5], struct_string("four2")));
     return 0;
 }
 
