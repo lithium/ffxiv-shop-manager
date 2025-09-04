@@ -50,6 +50,18 @@ struct field_indices {
     signed orderMajor;
     signed priceMid;
     signed priceLow;
+    signed x,y,z;
+    signed yaw;
+    signed radius;
+    signed type;
+    signed object;
+    signed map;
+    signed filename;
+    signed territory;
+    signed sizeFactor;
+    signed nameRegion;
+    signed nameZone;
+    signed version;
 };
 static struct field_indices fieldIdx = {-1};
 
@@ -211,6 +223,118 @@ static void sheet_row_ENpcBase(struct SheetManager *manager, struct string *head
     }
 }
 
+/*
+ * Level
+ */
+static struct CsvFieldDef fields_Level[] = {
+    {.name = struct_string("#"), .fieldIdx = &fieldIdx.id},
+    {.name = struct_string("X"), .fieldIdx = &fieldIdx.x},
+    {.name = struct_string("Y"), .fieldIdx = &fieldIdx.y},
+    {.name = struct_string("Z"), .fieldIdx = &fieldIdx.z},
+    {.name = struct_string("Yaw"), .fieldIdx = &fieldIdx.yaw},
+    {.name = struct_string("Radius"), .fieldIdx = &fieldIdx.radius},
+    {.name = struct_string("Type"), .fieldIdx = &fieldIdx.type},
+    {.name = struct_string("Object"), .fieldIdx = &fieldIdx.object},
+    {.name = struct_string("Map"), .fieldIdx = &fieldIdx.map},
+};
+static void sheet_row_Level(struct SheetManager *manager, struct string *headers, struct string *row, struct arena scratch)
+{
+    assert (fieldIdx.id != -1 &&
+            fieldIdx.x != -1 && fieldIdx.y != -1 && fieldIdx.z != -1 &&
+            fieldIdx.yaw != -1 &&
+            fieldIdx.radius != -1 &&
+            fieldIdx.type != -1 &&
+            fieldIdx.object != -1 &&
+            fieldIdx.map != -1);
+    struct Level ret = {
+        .id = string_parse_long(row[fieldIdx.id], 10),
+        .x = string_parse_double(row[fieldIdx.x], 10),
+        .y = string_parse_double(row[fieldIdx.y], 10),
+        .z = string_parse_double(row[fieldIdx.z], 10),
+        .yaw = string_parse_double(row[fieldIdx.yaw], 10),
+        .radius = string_parse_double(row[fieldIdx.radius], 10),
+        .type = string_parse_long(row[fieldIdx.type], 10),
+        .object = string_parse_long(row[fieldIdx.object], 10),
+        .mapId = string_parse_long(row[fieldIdx.map], 10),
+    };
+    array_append(manager->Level, ret);
+}
+
+/*
+ * PlaceName
+ */
+static struct CsvFieldDef fields_PlaceName[] = {
+    {.name = struct_string("#"), .fieldIdx = &fieldIdx.id},
+    {.name = struct_string("Name"), .fieldIdx = &fieldIdx.name},
+};
+static void sheet_row_PlaceName(struct SheetManager *manager, struct string *headers, struct string *row, struct arena scratch)
+{
+    assert (fieldIdx.id != -1 && fieldIdx.name != -1);
+    struct PlaceName ret = {
+        .id = string_parse_long(row[fieldIdx.id], 10),
+        .name = *arena_copystring(&(manager->arena), row[fieldIdx.name]),
+    };
+    array_append(manager->PlaceName, ret);
+}
+
+/*
+ * Map
+ */
+static struct CsvFieldDef fields_Map[] = {
+    {.name = struct_string("#"), .fieldIdx = &fieldIdx.id},
+    {.name = struct_string("Id"), .fieldIdx = &fieldIdx.filename},
+    {.name = struct_string("TerritoryType"), .fieldIdx = &fieldIdx.territory},
+    {.name = struct_string("Offset{X}"), .fieldIdx = &fieldIdx.x},
+    {.name = struct_string("Offset{Y}"), .fieldIdx = &fieldIdx.y},
+    {.name = struct_string("SizeFactor"), .fieldIdx = &fieldIdx.sizeFactor},
+};
+static void sheet_row_Map(struct SheetManager *manager, struct string *headers, struct string *row, struct arena scratch)
+{
+    assert (fieldIdx.id != -1 &&
+            fieldIdx.filename != -1 &&
+            fieldIdx.territory != -1 &&
+            fieldIdx.x != -1 &&
+            fieldIdx.y != -1 &&
+            fieldIdx.sizeFactor != -1);
+    struct Map ret = {
+        .id = string_parse_long(row[fieldIdx.id], 10),
+        .filename = *arena_copystring(&(manager->arena), row[fieldIdx.filename]),
+        .territoryTypeId = string_parse_long(row[fieldIdx.territory], 10),
+        .offsetX = string_parse_long(row[fieldIdx.x], 10),
+        .offsetY = string_parse_long(row[fieldIdx.y], 10),
+        .sizeFactor = string_parse_long(row[fieldIdx.sizeFactor], 10),
+    };
+    array_append(manager->Map, ret);
+}
+
+/*
+ * TerritoryType
+ */
+static struct CsvFieldDef fields_TerritoryType[] = {
+    {.name = struct_string("#"), .fieldIdx = &fieldIdx.id},
+    {.name = struct_string("PlaceName"), .fieldIdx = &fieldIdx.name},
+    {.name = struct_string("PlaceName{Region}"), .fieldIdx = &fieldIdx.nameRegion},
+    {.name = struct_string("PlaceName{Zone}"), .fieldIdx = &fieldIdx.nameZone},
+    {.name = struct_string("ExVersion"), .fieldIdx = &fieldIdx.version},
+};
+static void sheet_row_TerritoryType(struct SheetManager *manager, struct string *headers, struct string *row, struct arena scratch)
+{
+    assert (fieldIdx.id != -1 &&
+            fieldIdx.name != -1 &&
+            fieldIdx.nameRegion != -1 &&
+            fieldIdx.nameZone != -1 &&
+            fieldIdx.version);
+    struct TerritoryType ret = {
+        .id = string_parse_long(row[fieldIdx.id], 10),
+        .placeNameId = string_parse_long(row[fieldIdx.name], 10),
+        .placeNameRegionId = string_parse_long(row[fieldIdx.nameRegion], 10),
+        .placeNameZoneId = string_parse_long(row[fieldIdx.nameZone], 10),
+        .exVersionId = string_parse_long(row[fieldIdx.version], 10),
+    };
+    array_append(manager->TerritoryType, ret);
+}
+
+
 
 
 static struct string path_join(struct string dirname, struct string filename, struct arena *scratch)
@@ -330,7 +454,6 @@ bool SheetManager_loadFromCsv(struct SheetManager *manager, struct string csv_di
         .scratch = scratch,
     });
 
-
     //ItemUICategory
     manager->ItemUICategory = (struct ItemUICategory *)array_create(sizeof(struct ItemUICategory), 0x80, perm_allocator);
     load_sheet((struct load_sheet_params){
@@ -404,6 +527,72 @@ bool SheetManager_loadFromCsv(struct SheetManager *manager, struct string csv_di
         .collectionArray = NULL,
         .scratch = scratch,
     });
+
+    //Level
+    manager->Level = (struct Level *)array_create(sizeof(struct Level), 0x10000, perm_allocator);
+    load_sheet((struct load_sheet_params){
+        .manager = manager,
+        .csv_directory_path = csv_directory_path,
+        .sheet_name = struct_string("Level.csv"),
+        .field_count = countof(fields_Level),
+        .fields = fields_Level,
+        .row_fn = sheet_row_Level,
+        .collectionArray = manager->Level,
+        .memberSize = sizeof(struct Level),
+        .keyOffset = offsetof(struct Level, id),
+        .hashIndex = &(manager->LevelIndex),
+        .scratch = scratch,
+    });
+
+    //PlaceName
+    manager->PlaceName = (struct PlaceName *)array_create(sizeof(struct PlaceName), 0x2000, perm_allocator);
+    load_sheet((struct load_sheet_params){
+        .manager = manager,
+        .csv_directory_path = csv_directory_path,
+        .sheet_name = struct_string("PlaceName.csv"),
+        .field_count = countof(fields_PlaceName),
+        .fields = fields_PlaceName,
+        .row_fn = sheet_row_PlaceName,
+        .collectionArray = manager->PlaceName,
+        .memberSize = sizeof(struct PlaceName),
+        .keyOffset = offsetof(struct PlaceName, id),
+        .hashIndex = &(manager->PlaceNameIndex),
+        .scratch = scratch,
+    });
+
+    //Map
+    manager->Map = (struct Map *)array_create(sizeof(struct Map), 0x800, perm_allocator);
+    load_sheet((struct load_sheet_params){
+        .manager = manager,
+        .csv_directory_path = csv_directory_path,
+        .sheet_name = struct_string("Map.csv"),
+        .field_count = countof(fields_Map),
+        .fields = fields_Map,
+        .row_fn = sheet_row_Map,
+        .collectionArray = manager->Map,
+        .memberSize = sizeof(struct Map),
+        .keyOffset = offsetof(struct Map, id),
+        .hashIndex = &(manager->MapIndex),
+        .scratch = scratch,
+    });
+
+    // TerritoryType
+    manager->TerritoryType = (struct TerritoryType *)array_create(sizeof(struct TerritoryType), 0x800, perm_allocator);
+    load_sheet((struct load_sheet_params){
+        .manager = manager,
+        .csv_directory_path = csv_directory_path,
+        .sheet_name = struct_string("TerritoryType.csv"),
+        .field_count = countof(fields_TerritoryType),
+        .fields = fields_TerritoryType,
+        .row_fn = sheet_row_TerritoryType,
+        .collectionArray = manager->TerritoryType,
+        .memberSize = sizeof(struct TerritoryType),
+        .keyOffset = offsetof(struct TerritoryType, id),
+        .hashIndex = &(manager->TerritoryTypeIndex),
+        .scratch = scratch,
+    });
+
+
 
     size_t item_count = array_length(manager->Item);
     size_t npc_count = array_length(manager->ENpc);

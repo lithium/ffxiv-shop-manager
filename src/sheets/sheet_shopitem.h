@@ -6,6 +6,11 @@
 #include "../struct_array.h"
 #include "../hashmap.h"
 
+struct ExVersion {
+    int_fast32_t id;
+    struct string name;
+};
+
 struct ItemUICategory {
     int_fast32_t id;
     struct string name;
@@ -73,10 +78,6 @@ struct TerritoryType {
     int_fast32_t exVersionId;
 };
 
-struct ExVersion {
-    int_fast32_t id;
-    struct string name;
-};
 
 struct SpecialShop {
     int_fast32_t id;

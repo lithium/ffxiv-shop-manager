@@ -24,11 +24,17 @@ struct SheetManager {
     struct ENpc *ENpc;
     struct hashmap ENpcIndex;
 
+    struct Level *Level;
+    struct hashmap LevelIndex;
 
-    struct array Level;
-    struct array PlaceName;
-    struct array Map;
-    struct array TerritoryType;
+    struct PlaceName *PlaceName;
+    struct hashmap PlaceNameIndex;
+
+    struct Map *Map;
+    struct hashmap MapIndex;
+
+    struct TerritoryType *TerritoryType;
+    struct hashmap TerritoryTypeIndex;
 
 
     struct array SpecialShop;
