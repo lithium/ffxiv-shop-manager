@@ -47,6 +47,9 @@ struct SheetManager {
 
     struct Aetheryte *Aetheryte;
     struct hashmap AetheryteIndex;
+
+    struct CustomTalk *CustomTalk;
+    struct hashmap CustomTalkIndex;
 };
 
 void SheetManager_init(struct SheetManager *manager, struct allocator *allocator);

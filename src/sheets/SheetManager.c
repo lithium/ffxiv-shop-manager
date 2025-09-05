@@ -39,6 +39,8 @@ void SheetManager_cleanup(struct SheetManager *manager)
  */
 
 union field_indices_union {
+    signed id;
+
     struct {
         signed id;
         signed name;
@@ -497,13 +499,13 @@ static void sheet_row_SpecialShop(struct SheetManager *manager, struct string *h
  * FateShop
  */
 static struct CsvFieldDef fields_FateShop[] = {
-    {.name = struct_string("#"), .fieldIdx = &fields.SpecialShop.id},
+    {.name = struct_string("#"), .fieldIdx = &fields.id},
 };
 static void sheet_row_FateShop(struct SheetManager *manager, struct string *headers, struct string *row, struct arena scratch)
 {
-    assert (fields.SpecialShop.id != -1);
+    assert (fields.id != -1);
     struct FateShop ret = {
-        .id = string_parse_long(row[fields.SpecialShop.id], 10),
+        .id = string_parse_long(row[fields.id], 10),
     };
 
     struct string specialShopPrefix = struct_string("SpecialShop");
@@ -523,6 +525,45 @@ static void sheet_row_FateShop(struct SheetManager *manager, struct string *head
     }
 
     array_append(manager->FateShop, ret);
+}
+
+/*
+ * CustomTalk
+ */
+static struct CsvFieldDef fields_CustomTalk[] = {
+    {.name = struct_string("#"), .fieldIdx = &fields.id},
+};
+static void sheet_row_CustomTalk(struct SheetManager *manager, struct string *headers, struct string *row, struct arena scratch)
+{
+    assert (fields.id != -1);
+    struct CustomTalk ret = {
+        .id = string_parse_long(row[fields.id], 10),
+    };
+
+    struct string instructionPrefix = struct_string("Script{Instruction}");
+    struct string argPrefix = struct_string("Script{Arg}");
+    for (int i=0; i < array_length(row); i++) {
+        struct string col = row[i];
+        struct string header = i < array_length(headers) ? headers[i] : (struct string){.data = NULL, .length = 0};
+        if (!header.length) {
+            continue;
+        }
+        signed first = -1;
+        if (string_startswith(header, instructionPrefix)) {
+            if (extract_indices(header, instructionPrefix, &first, NULL)) {
+                assert(first >= 0 && first < 30);
+                ret.scriptInstruction[first] = *arena_copystring(&(manager->arena), col);
+            }
+        }
+        else if (string_startswith(header, argPrefix)) {
+            if (extract_indices(header, argPrefix, &first, NULL)) {
+                assert(first >= 0 && first < 30);
+                ret.scriptArg[first] = string_parse_long(col, 10);
+            }
+        }
+    }
+
+    array_append(manager->CustomTalk, ret);
 }
 
 /*
@@ -879,7 +920,7 @@ bool SheetManager_loadFromCsv(struct SheetManager *manager, struct string csv_di
     });
 
     // Aetheryte
-    manager->Aetheryte = (struct Aetheryte *)array_create(sizeof(struct Aetheryte), 0x400, perm_allocator);
+    manager->Aetheryte = (struct Aetheryte *)array_create(sizeof(struct Aetheryte), 0x100, perm_allocator);
     load_sheet((struct load_sheet_params){
         .manager = manager,
         .csv_directory_path = csv_directory_path,
@@ -894,6 +935,21 @@ bool SheetManager_loadFromCsv(struct SheetManager *manager, struct string csv_di
         .scratch = scratch,
     });
 
+    // CustomTalk
+    manager->CustomTalk = (struct CustomTalk *)array_create(sizeof(struct CustomTalk), 0x400, perm_allocator);
+    load_sheet((struct load_sheet_params){
+        .manager = manager,
+        .csv_directory_path = csv_directory_path,
+        .sheet_name = struct_string("CustomTalk.csv"),
+        .field_count = countof(fields_CustomTalk),
+        .fields = fields_CustomTalk,
+        .row_fn = sheet_row_CustomTalk,
+        .collectionArray = manager->CustomTalk,
+        .memberSize = sizeof(struct CustomTalk),
+        .keyOffset = offsetof(struct CustomTalk, id),
+        .hashIndex = &(manager->CustomTalkIndex),
+        .scratch = scratch,
+    });
 
     size_t item_count = array_length(manager->Item);
     size_t npc_count = array_length(manager->ENpc);
