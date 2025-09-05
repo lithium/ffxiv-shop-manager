@@ -37,6 +37,9 @@ struct Item {
     int_fast32_t searchCategoryId;
     unsigned priceMid;
     unsigned priceLow;
+    bool unique;
+    bool untradeable;
+    bool indisposable;
 };
 
 struct ENpc {
@@ -92,13 +95,48 @@ struct SpecialShopInventory {
 struct SpecialShop {
     int_fast32_t id;
     struct string name;
-    int_fast32_t unlockQuestId; 		   //Quest{Unlock}
+    int_fast32_t unlockQuestId; 	   //Quest{Unlock}
     struct SpecialShopInventory inventory[60];
 };
 
 struct FateShop {
     int_fast32_t id;
     int_fast32_t specialShopIds[3];
+};
+
+struct CustomTalk {
+    int_fast32_t id;
+    struct string scriptInstruction[30];
+    int_fast32_t scriptArg[30];
+};
+
+
+struct Aetheryte {
+    int_fast32_t id;
+    int_fast32_t placeNameId;
+    int_fast32_t aethernetPlaceNameId;  //AethernetName
+    int_fast32_t territoryTypeId;
+    bool isAetheryte;
+    int_fast32_t aethernetGroup;
+    int_fast32_t mapId;
+    int_fast16_t aetherstreamX;
+    int_fast16_t aetherstreamY;
+    int_fast32_t order;
+    int_fast32_t levelId[4];
+};
+
+
+
+
+
+struct NpcDetails {
+    struct Level *level;
+    struct TerritoryType *territoryType;
+    struct Map *map;
+
+    struct string mapName;
+    struct string readableCoords;
+    struct string aetheryteName;
 };
 
 

@@ -44,6 +44,9 @@ struct SheetManager {
 
     struct FateShop *FateShop;
     struct hashmap FateShopIndex;
+
+    struct Aetheryte *Aetheryte;
+    struct hashmap AetheryteIndex;
 };
 
 void SheetManager_init(struct SheetManager *manager, struct allocator *allocator);
