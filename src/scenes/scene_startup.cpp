@@ -67,26 +67,33 @@ SDL_AppResult scene_startup_event(struct app *app, SDL_Event *event)
 
 static bool versions_table(struct app *app)
 {
-    int version_count = array_length(app->sheetManager.ExVersion);
-    int column_count = 2;
+    int shop_count = array_length(app->sheetManager.SpecialShop);
+    int column_count = 3;
 
-    ImGui::Begin("ExVersion", NULL);
+    ImGui::Begin("SpecialShop", NULL);
 
-    if (ImGui::BeginTable("ExVersions", column_count, ImGuiTableFlags_Resizable)) {
+    if (ImGui::BeginTable("SpecialShops", column_count, ImGuiTableFlags_Resizable)) {
 
         ImGui::TableSetupColumn("#", ImGuiTableColumnFlags_WidthFixed, 25.0);
         ImGui::TableSetupColumn("Name");
+        ImGui::TableSetupColumn("Count");
         ImGui::TableHeadersRow();
 
-        for (int i=0; i < version_count; i++) {
-            struct ExVersion *version = app->sheetManager.ExVersion + i;
-            ImGui::TableNextRow();
+        ImGuiListClipper clipper;
+        clipper.Begin(shop_count);
+        while (clipper.Step()) {
+            for (int i=clipper.DisplayStart; i < clipper.DisplayEnd; i++) {
+                struct SpecialShop *shop = app->sheetManager.SpecialShop + i;
+                ImGui::TableNextRow();
 
-            ImGui::TableNextColumn();
-            ImGui::Text("%zu", version->id);
+                ImGui::TableNextColumn();
+                ImGui::Text("%zu", shop->id);
 
-            ImGui::TableNextColumn();
-            ImGui::TextUnformatted(version->name.data, version->name.data + version->name.length);
+                ImGui::TableNextColumn();
+                if (shop->name.data && shop->name.length) {
+                    ImGui::TextUnformatted(shop->name.data, shop->name.data + shop->name.length);
+                }
+            }
         }
         ImGui::EndTable();
     }
@@ -99,7 +106,7 @@ static bool versions_table(struct app *app)
 static bool items_table(struct app *app)
 {
     int item_count = array_length(app->sheetManager.Item);
-    int column_count = 4;
+    int column_count = 5;
 
     ImGui::Begin("Item", NULL);
 
@@ -107,6 +114,7 @@ static bool items_table(struct app *app)
         ImGui::TableSetupColumn("#", ImGuiTableColumnFlags_WidthFixed, 25.0);
         ImGui::TableSetupColumn("Name");
         ImGui::TableSetupColumn("UI Category");
+        ImGui::TableSetupColumn("Search Category");
         ImGui::TableSetupColumn("Description");
         ImGui::TableHeadersRow();
 
@@ -116,7 +124,9 @@ static bool items_table(struct app *app)
             for (int i=clipper.DisplayStart; i < clipper.DisplayEnd; i++) {
                 struct Item *item = app->sheetManager.Item + i;
                 hashmap_key32 key = hashmap_hash32(item->uiCategoryId);
-                struct ItemUICategory *category = (struct ItemUICategory *)hashmap_get(&(app->sheetManager.ItemUICategoryIndex), key);
+                struct ItemUICategory *uiCategory = (struct ItemUICategory *)hashmap_get(&(app->sheetManager.ItemUICategoryIndex), key);
+                struct ItemSearchCategory *searchCategory = (struct ItemSearchCategory *)hashmap_get(&(app->sheetManager.ItemSearchCategoryIndex), hashmap_hash32(item->searchCategoryId));
+
                 ImGui::TableNextRow();
 
                 ImGui::TableNextColumn();
@@ -126,8 +136,13 @@ static bool items_table(struct app *app)
                 ImGui::TextUnformatted(item->name.data, item->name.data + item->name.length);
 
                 ImGui::TableNextColumn();
-                if (category) {
-                    ImGui::TextUnformatted(category->name.data, category->name.data + category->name.length);
+                if (uiCategory) {
+                    ImGui::TextUnformatted(uiCategory->name.data, uiCategory->name.data + uiCategory->name.length);
+                }
+
+                ImGui::TableNextColumn();
+                if (searchCategory) {
+                    ImGui::TextUnformatted(searchCategory->name.data, searchCategory->name.data + searchCategory->name.length);
                 }
 
                 ImGui::TableNextColumn();
@@ -162,6 +177,8 @@ SDL_AppResult scene_startup_frame(struct app *app)
     ImGui::SetNextWindowSize(ImVec2(app->window_width, app->window_height));
 
     if (test_thread_finished) {
+        ImGui::Begin("main");
+        ImGui::End();
         versions_table(app);
         items_table(app);
     } else {

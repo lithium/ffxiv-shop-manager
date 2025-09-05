@@ -21,6 +21,7 @@ add_executable(ffxiv-shop-manager main.cpp
     struct_array.h
     csv_reader.h
     ioreader.h
+    sheets/sheet_shopitem.h
     sheets/SheetManager.h
     sheets/SheetManager.c
     ioreader_impl_libc.h

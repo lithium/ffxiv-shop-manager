@@ -48,3 +48,4 @@ struct SheetManager {
 
 void SheetManager_init(struct SheetManager *manager, struct allocator *allocator);
 bool SheetManager_loadFromCsv(struct SheetManager *manager, struct string csv_directory_path);
+

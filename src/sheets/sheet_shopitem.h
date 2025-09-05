@@ -104,6 +104,23 @@ struct FateShop {
 
 
 
+struct ShopRowNpc {
+    struct ENpc *npc;
+    struct string mapName;
+    struct string readableCoords;
+    struct string aetheryteName;
+};
+struct ShopRowItem {
+    struct SpecialShopInventory *inventory;
+    struct SpecialShop *shop;
+    struct Item *items[2];
+    struct Item *currencyItems[3];
+    struct ShopRowNpc *shopNpcs;
+    int rank;
+};
+
+
+
 /*
 
 struct DenormNpc {
