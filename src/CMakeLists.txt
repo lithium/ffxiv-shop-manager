@@ -28,6 +28,13 @@ add_executable(ffxiv-shop-manager main.cpp
     ioreader_impl_libc.c
     ioreader_impl_buffer.h
     ioreader_impl_buffer.c
+    scenes/demo.cpp
+
+    iowriter.h
+    iowriter_impl_libc.h
+    iowriter_impl_libc.c
+    datfile.c
+    datfile.h
 )
 target_link_libraries(ffxiv-shop-manager
     PRIVATE

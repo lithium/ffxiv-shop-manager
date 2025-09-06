@@ -126,63 +126,47 @@ struct Aetheryte {
 };
 
 
+struct GilShopItem {
+    int_fast32_t id;  // decimal where whole number part matches GilShop.id
+    int_fast32_t itemId;
+    int_fast32_t questIds[2];
+    int_fast32_t achievementId;
+};
+
+struct GilShop {
+    int_fast32_t id;
+    struct string name;
+    struct string icon;
+    int_fast32_t questId;
+};
+
+
+
 
 
 
 struct NpcDetails {
+    struct ENpc *npc;
     struct Level *level;
+    struct CustomTalk *customTalk;
+    struct SpecialShop **specialShops;
+    size_t specialShopCount;
+    struct GilShop **gilShops;
+    size_t gilShopCount;
     struct TerritoryType *territoryType;
     struct Map *map;
-
-    struct string mapName;
-    struct string readableCoords;
-    struct string aetheryteName;
+    struct Aetheryte *aetheryte;
 };
 
-
-
-
-struct ShopRowNpc {
-    struct ENpc *npc;
-    struct string mapName;
-    struct string readableCoords;
-    struct string aetheryteName;
-};
-struct ShopRowItem {
-    struct SpecialShopInventory *inventory;
-    struct SpecialShop *shop;
-    struct Item *items[2];
-    struct Item *currencyItems[3];
-    struct ShopRowNpc *shopNpcs;
-    int rank;
-};
-
-
-
-/*
-
-struct DenormNpc {
-    int_fast32_t id;
-    struct string name;
-    struct string title;
-    struct string mapName;
-    struct string readableCoords;
-    struct string aetheryteName;
-};
-
-struct DenormSpecialShop {
-    int_fast32_t id;
-    struct Npc **npcs;
-    unsigned npcs_count;
-};
-
-struct DenormShopItem {
+struct ShopDetails {
     struct SpecialShop *specialShop;
-    struct Item *item;
-    struct Item *currency;
-    unsigned cost;
-    signed requiredRank;
-    // struct Quest *quest;
+    struct ENpc **npcs;
+    unsigned inventory_count;
+    struct Item **currencies;
 };
 
-*/
+struct ItemDetails {
+    struct Item *item;
+    struct ShopDetails **soldShops;   // item sold there
+    struct ShopDetails **tradeShops;  // item accepted as currency
+};

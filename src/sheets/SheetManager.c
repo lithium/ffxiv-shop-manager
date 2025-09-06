@@ -951,6 +951,31 @@ bool SheetManager_loadFromCsv(struct SheetManager *manager, struct string csv_di
         .scratch = scratch,
     });
 
+    /*
+     * TODO: lookups
+     *
+     *  - determine which ENpc.enpcData points to SpecialShops
+     *  - determine which ENpc.enpcData points to GilShops
+     *  - determine which ENpc.enpcData points to CustomTalk
+     *  - build reverse Level.Object=ENpc.id index
+     *
+     *  - determine required FATE rank for FateShop inventories
+     *  - do shb gemstone shop CustomTalk unravel
+     *
+     *  - associate GilShopItem and GilShop
+     *  - determine required society rank for Gilshop/SpecialShop inventories
+     */
+
+
+    /* data lifecycle
+     *
+     *   - load from csvs into dynamic arrays
+     *   - save to datfile as static arrays
+     *   - load from datfile as static arrays
+     *   - build working indices from datfile static arrays
+     *
+     */
+
     size_t item_count = array_length(manager->Item);
     size_t npc_count = array_length(manager->ENpc);
     struct ENpc *wilmetta = (struct ENpc *)hashmap_get(&(manager->ENpcIndex), hashmap_hash32(1037312));
@@ -983,4 +1008,63 @@ static bool extract_indices(struct string header, struct string prefix, signed *
         return true;
     }
     return false;
+}
+
+
+
+#include "../iowriter_impl_libc.h"
+#include "../datfile.h"
+
+static void datfiledemocode()
+{
+    struct SheetManager manager = {0};
+
+    // writing dat file
+    struct iowriter_libc libc_writer = {0};
+    int fd = open("file.dat", O_WRONLY);
+    iowriter_libc_init(&libc_writer, fd);
+    struct iowriter *writer = &(libc_writer.as_iowriter);
+
+    struct string datfileversion = struct_string("1.0");
+    struct string fileidentifier = struct_string("ffxiv-shop-manager.dat");
+
+    datfile_write_header(writer, datfileversion, fileidentifier);
+    datfile_write_section(writer, struct_string("ExVersion"), manager.ExVersion, sizeof(struct ExVersion), array_length(manager.ExVersion));
+    datfile_write_section(writer, struct_string("ItemUICategory"), manager.ItemUICategory, sizeof(struct ItemUICategory), array_length(manager.ItemUICategory));
+    //...
+    datfile_write_footer(writer);  // optional
+
+    close(fd);
+
+
+    // reading dat file
+    struct arena scratch = {0};
+    struct arena perm = {0};
+    struct ioreader_libc reader_libc = {0};
+    fd = open("file.dat", O_RDONLY);
+    ioreader_libc_init(&reader_libc, fd);
+    struct ioreader *reader = &(reader_libc.as_ioreader);
+
+    struct datfile_header header = datfile_read_header(reader, &scratch);
+    if (!header.valid || !string_equals(header.identifier, fileidentifier)) return;
+
+    for (;;) {
+        struct datfile_section_header section_head = datfile_read_section_header(reader, &scratch);
+        if (!section_head.valid) break; // footer section is also .valid=false
+
+        if (string_equals(section_head.name, struct_string("ExVersion"))) {
+            manager.ExVersion = arena_alloc(&perm, section_head.member_size, section_head.member_count);
+            // manager.ExVersionCount = section_head.member_count;
+            if (!datfile_read_section(reader, section_head, manager.ExVersion)) {
+                //error incomplete section!
+                return false;
+            }
+        } else  if (string_equals(section_head.name, struct_string("ItemUICategory"))) {
+            //...
+        } else {
+            // warning unknown section!
+            datfile_skip_section(reader, section_head);
+        }
+    }
+
 }
