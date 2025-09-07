@@ -2,6 +2,7 @@
 
 extern "C" {
 #include "../sheets/SheetManager.h"
+#include "../task.h"
 }
 
 const struct scene kSceneStartup = {
@@ -15,17 +16,12 @@ const struct scene kSceneStartup = {
 static SDL_Texture *spinnerTexture = NULL;
 
 
-SDL_Mutex *test_mutex = NULL;
-bool test_thread_finished = false;
-static int TestThread(void *ctx)
+struct task load_data_task = {0};
+int load_data_main(struct task *task, void *ctx)
 {
     struct app *app = (struct app *)ctx;
-    SDL_LockMutex(test_mutex);
-
     struct string dirname = struct_string("/home/wiggins/src/ffxiv-shop-manager/.xiv-cache");
     SheetManager_loadFromCsv(&(app->sheetManager), dirname);
-
-    SDL_UnlockMutex(test_mutex);
     return 0;
 }
 
@@ -41,11 +37,8 @@ SDL_AppResult scene_startup_setup(struct app *app)
 
     SheetManager_init(&(app->sheetManager), app->allocator);
 
-    test_mutex = SDL_CreateMutex();
-    SDL_Thread *thread = SDL_CreateThread(TestThread, "TestThread", app);
-    if (thread) {
-        SDL_DetachThread(thread);
-    }
+    task_init(&load_data_task, struct_string("ffxiv-shop-manager-loader"), load_data_main, app);
+    task_start(&load_data_task);
 
     return SDL_APP_CONTINUE;
 }
@@ -70,10 +63,8 @@ bool items_table(struct app *app);
 
 SDL_AppResult scene_startup_frame(struct app *app)
 {
-    if (!test_thread_finished && SDL_TryLockMutex(test_mutex)) {
+    if (!load_data_task.finished && task_try_finished(&load_data_task)) {
         SDL_Log("Thread Done only once!!");
-        test_thread_finished = true;
-        SDL_UnlockMutex(test_mutex);
     }
 
 
@@ -84,7 +75,7 @@ SDL_AppResult scene_startup_frame(struct app *app)
     ImGui::SetNextWindowPos(ImVec2(0,0));
     ImGui::SetNextWindowSize(ImVec2(app->window_width, app->window_height));
 
-    if (test_thread_finished) {
+    if (load_data_task.finished) {
         ImGui::Begin("main");
         ImGui::End();
         versions_table(app);
@@ -103,7 +94,7 @@ SDL_AppResult scene_startup_frame(struct app *app)
     ImGui_ImplSDLRenderer3_RenderDrawData(ImGui::GetDrawData(), app->renderer);
 
 
-    if (!test_thread_finished) {
+    if (!load_data_task.finished) {
         SDL_FRect rect = {
             .x=app->window_width/2 - 12,
             .y=app->window_height/2 - 12,

@@ -35,6 +35,9 @@ add_executable(ffxiv-shop-manager main.cpp
     iowriter_impl_libc.c
     datfile.c
     datfile.h
+    task.h
+    task.c
+
 )
 target_link_libraries(ffxiv-shop-manager
     PRIVATE
