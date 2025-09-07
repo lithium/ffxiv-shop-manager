@@ -3,7 +3,7 @@
 #include <stdio.h>
 
 #include "../src/ini_reader.h"
-#include "../src/ioreader_impl_buffer.h"
+#include "../src/iobuffer.h"
 #include "../src/allocator_impl_libc.h"
 
 
@@ -17,11 +17,11 @@ int test_ini_reader()
     struct arena perm = arena_create(0x200, &kLibcAllocator);
     struct arena scratch = arena_create(0x2000, &kLibcAllocator);
 
-    struct ioreader_buffer ior = {0};
-    ioreader_buffer_init(&ior, sample_ini, sizeof(sample_ini));
+    struct iobuffer iob = {0};
+    iobuffer_init(&iob, sample_ini, sizeof(sample_ini));
 
     struct ini_reader inir = {0};
-    ini_reader_init(&inir, &(ior.as_ioreader), 0x1000, &scratch);
+    ini_reader_init(&inir, &(iob.as_ioreader), 0x1000, &scratch);
 
     struct ini_value first_row = ini_reader_next(&inir, &scratch);
 
@@ -39,13 +39,23 @@ int test_ini_reader()
 
 int test_ini_writing()
 {
-    struct string csvDir;
-    struct string saveDir;
-    struct iowriter *iowriter;
+    struct iobuffer iob = {0};
+    char backing[0x1000] = {0};
+    iobuffer_init(&iob, backing, sizeof(backing));
 
-    ini_write_keyvalue(iowriter, struct_string("csv_directory"), csvDir);
-    ini_write_keyvalue(iowriter, struct_string("save_directory"), saveDir);
-    ini_write_section(iowriter, struct_string("extra"));
+    struct iowriter *iowriter = &(iob.as_iowriter);
+
+    ssize_t bytes = 0;
+    bytes += ini_write_keyvalue(iowriter, struct_string("foo"), struct_string("bar"));
+    bytes += ini_write_section(iowriter, struct_string("sectionA"));
+    bytes += ini_write_keyvalue(iowriter, struct_string("qux"), struct_string("42"));
+
+    struct string expected = struct_string("foo=bar\n[sectionA]\nqux=42\n");
+    struct string actual = {
+        .data = backing,
+        .length = bytes
+    };
+    assert(string_equals(actual, expected));
 
     return 0;
 }
@@ -56,6 +66,7 @@ int test_ini_writing()
 
 int main(int argc, char **argv)
 {
+    RUN_TEST(test_ini_writing);
     RUN_TEST(test_ini_reader);
     printf("All tests passed.\n");
     return 0;

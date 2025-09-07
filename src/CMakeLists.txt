@@ -26,8 +26,8 @@ add_executable(ffxiv-shop-manager main.cpp
     sheets/SheetManager.c
     ioreader_impl_libc.h
     ioreader_impl_libc.c
-    ioreader_impl_buffer.h
-    ioreader_impl_buffer.c
+    iobuffer.h
+    iobuffer.c
     scenes/demo.cpp
 
     iowriter.h

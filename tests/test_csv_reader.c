@@ -9,7 +9,7 @@
 #include "../src/struct_array.h"
 #include "../src/allocator_impl_libc.h"
 #include "../src/ioreader_impl_libc.h"
-#include "../src/ioreader_impl_buffer.h"
+#include "../src/iobuffer.h"
 #include "../src/csv_reader.h"
 
 #include <fcntl.h>  // open
@@ -27,8 +27,8 @@ static char sample_csv[] = ""
 
 static int test_csv_sample() {
     struct arena scratch = arena_create(0x100000, &kLibcAllocator);
-    struct ioreader_buffer ior = {0};
-    ioreader_buffer_init(&ior, sample_csv, sizeof(sample_csv));
+    struct iobuffer ior = {0};
+    iobuffer_init(&ior, sample_csv, sizeof(sample_csv));
     struct csv_reader reader = csv_reader_create(&(ior.as_ioreader), 0x1000, arena_allocator(&scratch));
 
     struct string *first_row = csv_reader_nextrow(&reader, &scratch);
