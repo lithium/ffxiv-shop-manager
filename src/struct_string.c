@@ -1,5 +1,8 @@
 #include "struct_string.h"
 
+struct string STRING_WHITESPACE = struct_string(" \f\n\r\t\v");
+
+
 signed string_comparen(struct string a, struct string b, size_t n)
 {
     for (size_t i=0; i < n; i++) {
@@ -148,4 +151,31 @@ double string_parse_double(struct string s, int base)
     }
 
     return is_negative ? ret * -1 : ret;
+}
+
+
+bool string_contains(struct string s, char c)
+{
+    for (char *p=s.data; p < s.data + s.length; p++) {
+        if (*p == c) return true;
+    }
+    return false;
+}
+
+struct string string_trim(struct string s)
+{
+    return string_trim_with(s, STRING_WHITESPACE);
+}
+
+struct string string_trim_with(struct string s, struct string chars_to_trim)
+{
+    while (s.length > 0 && string_contains(chars_to_trim, s.data[0]) ) {
+        s = string_advance(s, 1);
+    }
+
+    while (s.length > 0 && string_contains(chars_to_trim, s.data[s.length-1])) {
+        s.length--;
+    }
+
+    return s;
 }

@@ -37,6 +37,9 @@ add_executable(ffxiv-shop-manager main.cpp
     datfile.h
     task.h
     task.c
+    ini_reader.h
+    ini_reader.c
+
 
 )
 target_link_libraries(ffxiv-shop-manager

@@ -23,8 +23,15 @@ ptrdiff_t string_find_any(struct string s, struct string cs);
 ptrdiff_t string_find_char(struct string s, char c);
 ptrdiff_t string_find_char_escaped(struct string s, char c, char escape);
 
+bool string_contains(struct string s, char c);
+
 struct string string_advance(struct string s, ptrdiff_t n);
+
+struct string string_trim(struct string s);
+struct string string_trim_with(struct string s, struct string chars_to_trim);
 
 
 long string_parse_long(struct string s, int base);
 double string_parse_double(struct string s, int base);
+
+extern struct string STRING_WHITESPACE;
