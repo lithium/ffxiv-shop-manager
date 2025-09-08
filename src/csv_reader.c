@@ -4,16 +4,16 @@
 #include "csv_reader.h"
 #include <string.h>  // memset
 
-struct csv_reader csv_reader_create(struct ioreader *ioreader, size_t chunkSize, struct allocator *allocator)
+struct csv_reader csv_reader_create(struct iostream *iostream, size_t chunkSize, struct allocator *allocator)
 {
     struct csv_reader reader = {0};
-    csv_reader_init(&reader, ioreader, chunkSize, allocator);
+    csv_reader_init(&reader, iostream, chunkSize, allocator);
     return reader;
 }
-void csv_reader_init(struct csv_reader *reader, struct ioreader *ioreader, size_t chunkSize, struct allocator *allocator)
+void csv_reader_init(struct csv_reader *reader, struct iostream *iostream, size_t chunkSize, struct allocator *allocator)
 {
     memset(reader, 0, sizeof(struct csv_reader));
-    reader->ioreader = ioreader;
+    reader->iostream = iostream;
     reader->allocator = allocator;
     reader->chunk.length = chunkSize;
     reader->chunk.data = allocator_alloc(allocator, reader->chunk.length);
@@ -38,7 +38,7 @@ ssize_t csv_reader_read_into_chunk(struct csv_reader *reader)
         memcpy(reader->chunk.data, reader->chunkPtr.data, reader->leftoverSize);
     }
 
-    ssize_t bytes_read = ioreader_read(reader->ioreader, reader->chunk.data + reader->leftoverSize, reader->chunk.length - reader->leftoverSize);
+    ssize_t bytes_read = iostream_read(reader->iostream, reader->chunk.data + reader->leftoverSize, reader->chunk.length - reader->leftoverSize);
     if (bytes_read > 0) {
         reader->chunkPtr.data = reader->chunk.data;
         reader->chunkPtr.length = bytes_read + reader->leftoverSize;

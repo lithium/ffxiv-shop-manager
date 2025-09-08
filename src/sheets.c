@@ -8,7 +8,7 @@
 
 #include "path.h"
 #include "csv_reader.h"
-#include "ioreader_impl_libc.h"
+#include "iostream_impl_libc.h"
 
 
 struct CsvFieldDef {
@@ -673,9 +673,9 @@ static void load_sheet(struct load_sheet_params params)
 {
     struct string path = path_join(params.csv_directory_path, params.sheet_name, &params.scratch);
     int fd = open(path.data, O_RDONLY);
-    struct ioreader_libc ioreader = {0};
-    ioreader_libc_init(&ioreader, fd);
-    struct csv_reader reader = csv_reader_create(&(ioreader.as_ioreader), 0x100000, arena_allocator(&(params.scratch))); // 1mb backing buffer
+    struct iostream_libc ioslibc = {0};
+    iostream_libc_init(&ioslibc, fd);
+    struct csv_reader reader = csv_reader_create(&ioslibc.as_iostream, 0x100000, arena_allocator(&(params.scratch))); // 1mb backing buffer
 
     reset_field_idxs();
 

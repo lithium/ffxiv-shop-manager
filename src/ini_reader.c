@@ -11,10 +11,10 @@ static char ini_kv_separator = '=';
 static char ini_lineending = '\n';
 
 
-void ini_reader_init(struct ini_reader *inir, struct ioreader *ioreader, size_t chunkSize, struct arena *arena)
+void ini_reader_init(struct ini_reader *inir, struct iostream *iostream, size_t chunkSize, struct arena *arena)
 {
     memset(inir, 0, sizeof(struct ini_reader));
-    inir->ioreader = ioreader;
+    inir->iostream = iostream;
     inir->arena = arena;
     inir->chunk.length = chunkSize;
     inir->chunk.data = arena_alloc(arena, sizeof(char), chunkSize);
@@ -90,7 +90,7 @@ ssize_t ini_fill_chunk(struct ini_reader *inir)
         }
     }
 
-    ssize_t bytes_read = ioreader_read(inir->ioreader,
+    ssize_t bytes_read = iostream_read(inir->iostream,
                                        inir->chunk.data + inir->chunkPtr.length,
                                        inir->chunk.length - inir->chunkPtr.length);
     if (bytes_read > 0) {
@@ -117,19 +117,19 @@ ssize_t ini_scan_for(struct ini_reader *inir, struct string *out, struct string 
 }
 
 
-ssize_t ini_write_keyvalue(struct iowriter *iowriter, struct string key, struct string value)
+ssize_t ini_write_keyvalue(struct iostream *iowriter, struct string key, struct string value)
 {
-    ssize_t bytes_read = iowriter_write(iowriter, key.data, key.length);
-    bytes_read += iowriter_write(iowriter, &ini_kv_separator, 1);
-    bytes_read += iowriter_write(iowriter, value.data, value.length);
-    bytes_read += iowriter_write(iowriter, &ini_lineending, 1);
+    ssize_t bytes_read = iostream_write(iowriter, key.data, key.length);
+    bytes_read += iostream_write(iowriter, &ini_kv_separator, 1);
+    bytes_read += iostream_write(iowriter, value.data, value.length);
+    bytes_read += iostream_write(iowriter, &ini_lineending, 1);
     return bytes_read;
 }
-ssize_t ini_write_section(struct iowriter *iowriter, struct string section_name)
+ssize_t ini_write_section(struct iostream *iowriter, struct string section_name)
 {
-    ssize_t bytes_read = iowriter_write(iowriter, &ini_section_prefix, 1);
-    bytes_read += iowriter_write(iowriter, section_name.data, section_name.length);
-    bytes_read += iowriter_write(iowriter, &ini_section_suffix, 1);
-    bytes_read += iowriter_write(iowriter, &ini_lineending, 1);
+    ssize_t bytes_read = iostream_write(iowriter, &ini_section_prefix, 1);
+    bytes_read += iostream_write(iowriter, section_name.data, section_name.length);
+    bytes_read += iostream_write(iowriter, &ini_section_suffix, 1);
+    bytes_read += iostream_write(iowriter, &ini_lineending, 1);
     return bytes_read;
 }

@@ -3,13 +3,12 @@
 #include "arena.h"
 #include "struct_string.h"
 #include <stdbool.h>
-#include "ioreader.h"
-#include "iowriter.h"
+#include "iostream.h"
 
 #define INI_SECTION_NAME_MAX_LENGTH 255
 
 struct ini_reader {
-    struct ioreader *ioreader;
+    struct iostream *iostream;
     struct arena *arena;
     struct string chunk;
     size_t chunkSize;
@@ -29,11 +28,11 @@ struct ini_value {
 };
 
 
-void ini_reader_init(struct ini_reader *inir, struct ioreader *ioreader, size_t chunkSize, struct arena *arena);
+void ini_reader_init(struct ini_reader *inir, struct iostream *iostream, size_t chunkSize, struct arena *arena);
 struct ini_value ini_reader_next(struct ini_reader *inir, struct arena *arena);
 
 ssize_t ini_fill_chunk(struct ini_reader *inir);
 ssize_t ini_scan_for(struct ini_reader *inir, struct string *out, struct string delims);
 
-ssize_t ini_write_keyvalue(struct iowriter *iowriter, struct string key, struct string value);
-ssize_t ini_write_section(struct iowriter *iowriter, struct string section_name);
+ssize_t ini_write_keyvalue(struct iostream *writer, struct string key, struct string value);
+ssize_t ini_write_section(struct iostream *writer, struct string section_name);

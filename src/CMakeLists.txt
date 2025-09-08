@@ -20,19 +20,15 @@ add_executable(ffxiv-shop-manager main.cpp
     struct_array.c
     struct_array.h
     csv_reader.h
-    ioreader.h
     sheets_models.h
     sheets.h
     sheets.c
-    ioreader_impl_libc.h
-    ioreader_impl_libc.c
+    iostream.h
+    iostream_impl_libc.h
+    iostream_impl_libc.c
     iobuffer.h
     iobuffer.c
     scenes/demo.cpp
-
-    iowriter.h
-    iowriter_impl_libc.h
-    iowriter_impl_libc.c
     datfile.c
     datfile.h
     task.h
@@ -41,8 +37,8 @@ add_executable(ffxiv-shop-manager main.cpp
     ini_reader.c
     path.c
     path.h
-    ioreader_impl_sdl3.h
-    ioreader_impl_sdl3.c
+    iostream_impl_sdl3.h
+    iostream_impl_sdl3.c
 
 
 

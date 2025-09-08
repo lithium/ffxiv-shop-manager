@@ -4,7 +4,7 @@
 #include <string.h>  // memset
 
 extern "C" {
-#include "ioreader_impl_sdl3.h"
+#include "iostream_impl_sdl3.h"
 #include "ini_reader.h"
 }
 
@@ -48,8 +48,8 @@ void app_load_preferences(struct app *app, struct arena scratch)
     char *pref_path = SDL_GetPrefPath(APP_ORG_NAME, APP_NAME);
 
     struct string ini_path = string_concat(struct_string0(pref_path), struct_string("ffxiv-shop-manager.ini"), &scratch);
-    struct ioreader_sdl3 prefs_file = {0};
-    struct ioreader *prefs_io = ioreader_sdl3_from_file(&prefs_file, string_nullify(ini_path, &scratch), "r");
+    struct iostream_sdl prefs_file = {0};
+    struct iostream *prefs_io = iostream_sdl_from_file(&prefs_file, string_nullify(ini_path, &scratch), "r");
     if (prefs_io != NULL) {
         struct ini_reader prefs_ini = {0};
         ini_reader_init(&prefs_ini, prefs_io, 0x1000, &scratch);
@@ -66,7 +66,7 @@ void app_load_preferences(struct app *app, struct arena scratch)
             }
         }
 
-        ioreader_sdl3_close(&prefs_file);
+        iostream_sdl_close(&prefs_file);
     }
 
     if (!app->prefs.save_dir.length) {

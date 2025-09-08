@@ -8,7 +8,7 @@
 #include "../src/struct_string.h"
 #include "../src/struct_array.h"
 #include "../src/allocator_impl_libc.h"
-#include "../src/ioreader_impl_libc.h"
+#include "../src/iostream_impl_libc.h"
 #include "../src/iobuffer.h"
 #include "../src/csv_reader.h"
 
@@ -29,7 +29,7 @@ static int test_csv_sample() {
     struct arena scratch = arena_create(0x100000, &kLibcAllocator);
     struct iobuffer ior = {0};
     iobuffer_init(&ior, sample_csv, sizeof(sample_csv));
-    struct csv_reader reader = csv_reader_create(&(ior.as_ioreader), 0x1000, arena_allocator(&scratch));
+    struct csv_reader reader = csv_reader_create(&(ior.as_iostream), 0x1000, arena_allocator(&scratch));
 
     struct string *first_row = csv_reader_nextrow(&reader, &scratch);
     int first_row_len = array_length(first_row);
@@ -57,10 +57,10 @@ static int test_csv_reader() {
     struct arena scratch = arena_create(0x200000, &kLibcAllocator);
 
     int fd = open("/home/wiggins/src/ffxiv-shop-manager/.xiv-cache/Item.csv", O_RDONLY);
-    struct ioreader_libc ioreader = {0};
-    ioreader_libc_init(&ioreader, fd);
+    struct iostream_libc ioslibc = {0};
+    iostream_libc_init(&ioslibc, fd);
 
-    struct csv_reader reader = csv_reader_create(&(ioreader.as_ioreader), 0x100000, arena_allocator(&scratch));
+    struct csv_reader reader = csv_reader_create(&ioslibc.as_iostream, 0x100000, arena_allocator(&scratch));
 
     csv_reader_nextrow(&reader, &scratch); // skip first row
 

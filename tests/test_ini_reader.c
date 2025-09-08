@@ -21,7 +21,7 @@ int test_ini_reader()
     iobuffer_init(&iob, sample_ini, sizeof(sample_ini));
 
     struct ini_reader inir = {0};
-    ini_reader_init(&inir, &(iob.as_ioreader), 0x1000, &scratch);
+    ini_reader_init(&inir, &(iob.as_iostream), 0x1000, &scratch);
 
     struct ini_value first_row = ini_reader_next(&inir, &scratch);
 
@@ -43,7 +43,7 @@ int test_ini_writing()
     char backing[0x1000] = {0};
     iobuffer_init(&iob, backing, sizeof(backing));
 
-    struct iowriter *iowriter = &(iob.as_iowriter);
+    struct iostream *iowriter = &(iob.as_iostream);
 
     ssize_t bytes = 0;
     bytes += ini_write_keyvalue(iowriter, struct_string("foo"), struct_string("bar"));

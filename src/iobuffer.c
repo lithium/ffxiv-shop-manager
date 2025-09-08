@@ -8,11 +8,9 @@ void iobuffer_init(struct iobuffer *iob, char *buffer, ssize_t size)
     iob->buffer = buffer;
     iob->bufferSize = size;
     iob->pos = 0;
-    iob->as_ioreader.read = iobuffer_read;
-    iob->as_ioreader.ctx = iob;
-
-    iob->as_iowriter.write = iobuffer_write;
-    iob->as_iowriter.ctx = iob;
+    iob->as_iostream.read = iobuffer_read;
+    iob->as_iostream.write = iobuffer_write;
+    iob->as_iostream.ctx = iob;
 }
 
 ssize_t iobuffer_read(void *dest, size_t count, void *ctx)

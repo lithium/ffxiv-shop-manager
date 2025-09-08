@@ -21,9 +21,9 @@ add_executable(test_csv_reader test_csv_reader.c
     ../src/allocator.h
     ../src/allocator_impl_libc.h
     ../src/allocator_impl_libc.c
-    ../src/ioreader.h
-    ../src/ioreader_impl_libc.h
-    ../src/ioreader_impl_libc.c
+    ../src/iostream.h
+    ../src/iostream_impl_libc.h
+    ../src/iostream_impl_libc.c
     ../src/iobuffer.h
     ../src/iobuffer.c
     ../src/arena.h
@@ -42,7 +42,7 @@ add_executable(test_ini_reader test_ini_reader.c
     ../src/allocator.h
     ../src/allocator_impl_libc.h
     ../src/allocator_impl_libc.c
-    ../src/ioreader.h
+    ../src/iostream.h
     ../src/iobuffer.h
     ../src/iobuffer.c
     ../src/arena.h

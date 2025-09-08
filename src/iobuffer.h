@@ -3,15 +3,13 @@
 #include <stddef.h>
 #include <sys/types.h>
 
-#include "ioreader.h"
-#include "iowriter.h"
+#include "iostream.h"
 
 struct iobuffer {
     char *buffer;
     size_t bufferSize;
     size_t pos;
-    struct ioreader as_ioreader;
-    struct iowriter as_iowriter;
+    struct iostream as_iostream;
 };
 
 void iobuffer_init(struct iobuffer *iorb, char *buffer, ssize_t size);
