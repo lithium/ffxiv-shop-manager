@@ -7,8 +7,9 @@
 #include "imgui_impl_sdlrenderer3.h"
 
 #include "../app.h"
+
 extern "C" {
-#include "../sheets/SheetManager.h"
+#include "../sheets.h"
 }
 
 

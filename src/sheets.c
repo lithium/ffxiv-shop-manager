@@ -1,4 +1,4 @@
-#include "SheetManager.h"
+#include "sheets.h"
 
 #include <string.h>  //memset, memcpy
 #include <fcntl.h>   //open
@@ -6,9 +6,9 @@
 
 #define countof(a) (sizeof(a) / sizeof(*(a)))
 
-#include "../path.h"
-#include "../csv_reader.h"
-#include "../ioreader_impl_libc.h"
+#include "path.h"
+#include "csv_reader.h"
+#include "ioreader_impl_libc.h"
 
 
 struct CsvFieldDef {
@@ -19,18 +19,18 @@ struct CsvFieldDef {
 static bool extract_indices(struct string header, struct string prefix, signed *out_a, signed *out_b);
 
 
-void SheetManager_init(struct SheetManager *manager, struct allocator *allocator)
+void sheets_init(struct sheets *sheets, struct allocator *allocator)
 {
-    memset(manager, 0, sizeof(struct SheetManager));
-    manager->allocator = allocator;
-    arena_init(&(manager->arena), 0x4000000, allocator);  // 64MB
+    memset(sheets, 0, sizeof(struct sheets));
+    sheets->allocator = allocator;
+    arena_init(&sheets->arena, 0x4000000, allocator);  // 64MB
 
 }
 
-void SheetManager_cleanup(struct SheetManager *manager)
+void sheets_cleanup(struct sheets *sheets)
 {
-    arena_cleanup(&(manager->arena));
-    memset(manager, 0, sizeof(struct SheetManager));
+    arena_cleanup(&sheets->arena);
+    memset(sheets, 0, sizeof(struct sheets));
 }
 
 
@@ -144,15 +144,15 @@ static struct CsvFieldDef fields_ExVersion[] = {
     {.name = struct_string("#"), .fieldIdx = &fields.ExVersion.id},
     {.name = struct_string("Name"), .fieldIdx = &fields.ExVersion.name},
 };
-static void sheet_row_ExVersion(struct SheetManager *manager, struct string *headers, struct string *row, struct arena scratch)
+static void sheet_row_ExVersion(struct sheets *sheets, struct string *headers, struct string *row, struct arena scratch)
 {
     assert(fields.ExVersion.id != -1 && fields.ExVersion.name != -1);
 
     struct ExVersion version = {
         .id = string_parse_long(row[fields.ExVersion.id], 10),
-        .name = *arena_copystring(&(manager->arena), row[fields.ExVersion.name]),
+        .name = *arena_copystring(&sheets->arena, row[fields.ExVersion.name]),
     };
-    array_append(manager->ExVersion, version);
+    array_append(sheets->ExVersion, version);
 }
 
 
@@ -166,7 +166,7 @@ static struct CsvFieldDef fields_ItemUICategory[] = {
     {.name = struct_string("Order{Minor}"), .fieldIdx = &fields.ItemUICategory.orderMinor},
     {.name = struct_string("Order{Major}"), .fieldIdx = &fields.ItemUICategory.orderMajor},
 };
-static void sheet_row_ItemUICategory(struct SheetManager *manager, struct string *headers, struct string *row, struct arena scratch)
+static void sheet_row_ItemUICategory(struct sheets *sheets, struct string *headers, struct string *row, struct arena scratch)
 {
     assert (fields.ItemUICategory.id != -1 &&
             fields.ItemUICategory.name != -1 &&
@@ -175,12 +175,12 @@ static void sheet_row_ItemUICategory(struct SheetManager *manager, struct string
             fields.ItemUICategory.orderMajor != -1);
     struct ItemUICategory ret = {
         .id = string_parse_long(row[fields.ItemUICategory.id], 10),
-        .name = *arena_copystring(&(manager->arena), row[fields.ItemUICategory.name]),
-        .icon = *arena_copystring(&(manager->arena), row[fields.ItemUICategory.icon]),
+        .name = *arena_copystring(&sheets->arena, row[fields.ItemUICategory.name]),
+        .icon = *arena_copystring(&sheets->arena, row[fields.ItemUICategory.icon]),
         .orderMinor = string_parse_long(row[fields.ItemUICategory.orderMinor], 10),
         .orderMajor = string_parse_long(row[fields.ItemUICategory.orderMajor], 10),
     };
-    array_append(manager->ItemUICategory, ret);
+    array_append(sheets->ItemUICategory, ret);
 }
 
 
@@ -194,7 +194,7 @@ static struct CsvFieldDef fields_ItemSearchCategory[] = {
     {.name = struct_string("Category"), .fieldIdx = &fields.ItemSearchCategory.category},
     {.name = struct_string("Order"), .fieldIdx = &fields.ItemSearchCategory.order},
 };
-static void sheet_row_ItemSearchCategory(struct SheetManager *manager, struct string *headers, struct string *row, struct arena scratch)
+static void sheet_row_ItemSearchCategory(struct sheets *sheets, struct string *headers, struct string *row, struct arena scratch)
 {
     assert (fields.ItemSearchCategory.id != -1 &&
             fields.ItemSearchCategory.name != -1 &&
@@ -203,12 +203,12 @@ static void sheet_row_ItemSearchCategory(struct SheetManager *manager, struct st
             fields.ItemSearchCategory.order != -1);
     struct ItemSearchCategory ret = {
         .id = string_parse_long(row[fields.ItemSearchCategory.id], 10),
-        .name = *arena_copystring(&(manager->arena), row[fields.ItemSearchCategory.name]),
-        .icon = *arena_copystring(&(manager->arena), row[fields.ItemSearchCategory.icon]),
+        .name = *arena_copystring(&sheets->arena, row[fields.ItemSearchCategory.name]),
+        .icon = *arena_copystring(&sheets->arena, row[fields.ItemSearchCategory.icon]),
         .category = string_parse_long(row[fields.ItemSearchCategory.category], 10),
         .order = string_parse_long(row[fields.ItemSearchCategory.order], 10),
     };
-    array_append(manager->ItemSearchCategory, ret);
+    array_append(sheets->ItemSearchCategory, ret);
 }
 
 
@@ -229,7 +229,7 @@ static struct CsvFieldDef fields_Item[] = {
     {.name = struct_string("IsUntradable"), .fieldIdx = &fields.Item.untradeable},
     {.name = struct_string("IsIndisposable"), .fieldIdx = &fields.Item.indisposable},
 };
-static void sheet_row_Item(struct SheetManager *manager, struct string *headers, struct string *row, struct arena scratch)
+static void sheet_row_Item(struct sheets *sheets, struct string *headers, struct string *row, struct arena scratch)
 {
     assert (fields.Item.id != -1 &&
             fields.Item.name != -1 &&
@@ -245,10 +245,10 @@ static void sheet_row_Item(struct SheetManager *manager, struct string *headers,
             fields.Item.indisposable != -1);
     struct Item ret = {
         .id = string_parse_long(row[fields.Item.id], 10),
-        .name = *arena_copystring(&(manager->arena), row[fields.Item.name]),
-        .namePlural = *arena_copystring(&(manager->arena), row[fields.Item.namePlural]),
-        .description = *arena_copystring(&(manager->arena), row[fields.Item.description]),
-        .icon = *arena_copystring(&(manager->arena), row[fields.Item.icon]),
+        .name = *arena_copystring(&sheets->arena, row[fields.Item.name]),
+        .namePlural = *arena_copystring(&sheets->arena, row[fields.Item.namePlural]),
+        .description = *arena_copystring(&sheets->arena, row[fields.Item.description]),
+        .icon = *arena_copystring(&sheets->arena, row[fields.Item.icon]),
         .uiCategoryId = string_parse_long(row[fields.Item.uiCategory], 10),
         .searchCategoryId = string_parse_long(row[fields.Item.searchCategory], 10),
         .priceMid = string_parse_long(row[fields.Item.priceMid], 10),
@@ -257,7 +257,7 @@ static void sheet_row_Item(struct SheetManager *manager, struct string *headers,
         .untradeable = string_parse_long(row[fields.Item.untradeable], 10),
         .indisposable = string_parse_long(row[fields.Item.indisposable], 10),
     };
-    array_append(manager->Item, ret);
+    array_append(sheets->Item, ret);
 }
 
 /*
@@ -268,28 +268,28 @@ static struct CsvFieldDef fields_ENpcResident[] = {
     {.name = struct_string("Singular"), .fieldIdx = &fields.ENpc.name},
     {.name = struct_string("Title"), .fieldIdx = &fields.ENpc.title},
 };
-static void sheet_row_ENpc(struct SheetManager *manager, struct string *headers, struct string *row, struct arena scratch)
+static void sheet_row_ENpc(struct sheets *sheets, struct string *headers, struct string *row, struct arena scratch)
 {
     assert (fields.ENpc.id != -1 &&
             fields.ENpc.name != -1 &&
             fields.ENpc.title != -1);
     struct ENpc ret = {
         .id = string_parse_long(row[fields.ENpc.id], 10),
-        .name = *arena_copystring(&(manager->arena), row[fields.ENpc.name]),
-        .title = *arena_copystring(&(manager->arena), row[fields.ENpc.title]),
+        .name = *arena_copystring(&sheets->arena, row[fields.ENpc.name]),
+        .title = *arena_copystring(&sheets->arena, row[fields.ENpc.title]),
     };
-    array_append(manager->ENpc, ret);
+    array_append(sheets->ENpc, ret);
 }
 static struct CsvFieldDef fields_ENpcBase[] = {
     {.name = struct_string("#"), .fieldIdx = &fields.ENpc.id},
 };
-static void sheet_row_ENpcBase(struct SheetManager *manager, struct string *headers, struct string *row, struct arena scratch)
+static void sheet_row_ENpcBase(struct sheets *sheets, struct string *headers, struct string *row, struct arena scratch)
 {
     assert (fields.ENpc.id != -1);
 
     int_fast32_t npcId = string_parse_long(row[fields.ENpc.id], 10);
     hashmap_key32 key = hashmap_hash32(npcId);
-    struct ENpc *npc = (struct ENpc *)hashmap_get(&(manager->ENpcIndex), key);
+    struct ENpc *npc = (struct ENpc *)hashmap_get(&sheets->ENpcIndex, key);
 
     if (npc) {
         struct string dataPrefix = struct_string("ENpcData");
@@ -323,7 +323,7 @@ static struct CsvFieldDef fields_Level[] = {
     {.name = struct_string("Object"), .fieldIdx = &fields.Level.object},
     {.name = struct_string("Map"), .fieldIdx = &fields.Level.map},
 };
-static void sheet_row_Level(struct SheetManager *manager, struct string *headers, struct string *row, struct arena scratch)
+static void sheet_row_Level(struct sheets *sheets, struct string *headers, struct string *row, struct arena scratch)
 {
     assert (fields.Level.id != -1 &&
             fields.Level.x != -1 && fields.Level.y != -1 && fields.Level.z != -1 &&
@@ -343,7 +343,7 @@ static void sheet_row_Level(struct SheetManager *manager, struct string *headers
         .object = string_parse_long(row[fields.Level.object], 10),
         .mapId = string_parse_long(row[fields.Level.map], 10),
     };
-    array_append(manager->Level, ret);
+    array_append(sheets->Level, ret);
 }
 
 /*
@@ -353,14 +353,14 @@ static struct CsvFieldDef fields_PlaceName[] = {
     {.name = struct_string("#"), .fieldIdx = &fields.PlaceName.id},
     {.name = struct_string("Name"), .fieldIdx = &fields.PlaceName.name},
 };
-static void sheet_row_PlaceName(struct SheetManager *manager, struct string *headers, struct string *row, struct arena scratch)
+static void sheet_row_PlaceName(struct sheets *sheets, struct string *headers, struct string *row, struct arena scratch)
 {
     assert (fields.PlaceName.id != -1 && fields.PlaceName.name != -1);
     struct PlaceName ret = {
         .id = string_parse_long(row[fields.PlaceName.id], 10),
-        .name = *arena_copystring(&(manager->arena), row[fields.PlaceName.name]),
+        .name = *arena_copystring(&sheets->arena, row[fields.PlaceName.name]),
     };
-    array_append(manager->PlaceName, ret);
+    array_append(sheets->PlaceName, ret);
 }
 
 /*
@@ -374,7 +374,7 @@ static struct CsvFieldDef fields_Map[] = {
     {.name = struct_string("Offset{Y}"), .fieldIdx = &fields.Map.y},
     {.name = struct_string("SizeFactor"), .fieldIdx = &fields.Map.sizeFactor},
 };
-static void sheet_row_Map(struct SheetManager *manager, struct string *headers, struct string *row, struct arena scratch)
+static void sheet_row_Map(struct sheets *sheets, struct string *headers, struct string *row, struct arena scratch)
 {
     assert (fields.Map.id != -1 &&
             fields.Map.filename != -1 &&
@@ -384,13 +384,13 @@ static void sheet_row_Map(struct SheetManager *manager, struct string *headers, 
             fields.Map.sizeFactor != -1);
     struct Map ret = {
         .id = string_parse_long(row[fields.Map.id], 10),
-        .filename = *arena_copystring(&(manager->arena), row[fields.Map.filename]),
+        .filename = *arena_copystring(&sheets->arena, row[fields.Map.filename]),
         .territoryTypeId = string_parse_long(row[fields.Map.territory], 10),
         .offsetX = string_parse_long(row[fields.Map.x], 10),
         .offsetY = string_parse_long(row[fields.Map.y], 10),
         .sizeFactor = string_parse_long(row[fields.Map.sizeFactor], 10),
     };
-    array_append(manager->Map, ret);
+    array_append(sheets->Map, ret);
 }
 
 /*
@@ -403,7 +403,7 @@ static struct CsvFieldDef fields_TerritoryType[] = {
     {.name = struct_string("PlaceName{Zone}"), .fieldIdx = &fields.TerritoryType.nameZone},
     {.name = struct_string("ExVersion"), .fieldIdx = &fields.TerritoryType.version},
 };
-static void sheet_row_TerritoryType(struct SheetManager *manager, struct string *headers, struct string *row, struct arena scratch)
+static void sheet_row_TerritoryType(struct sheets *sheets, struct string *headers, struct string *row, struct arena scratch)
 {
     assert (fields.TerritoryType.id != -1 &&
             fields.TerritoryType.name != -1 &&
@@ -417,7 +417,7 @@ static void sheet_row_TerritoryType(struct SheetManager *manager, struct string 
         .placeNameZoneId = string_parse_long(row[fields.TerritoryType.nameZone], 10),
         .exVersionId = string_parse_long(row[fields.TerritoryType.version], 10),
     };
-    array_append(manager->TerritoryType, ret);
+    array_append(sheets->TerritoryType, ret);
 }
 
 /*
@@ -428,12 +428,12 @@ static struct CsvFieldDef fields_SpecialShop[] = {
     {.name = struct_string("Name"), .fieldIdx = &fields.SpecialShop.name},
     {.name = struct_string("Quest{Unlock}"), .fieldIdx = &fields.SpecialShop.quest},
 };
-static void sheet_row_SpecialShop(struct SheetManager *manager, struct string *headers, struct string *row, struct arena scratch)
+static void sheet_row_SpecialShop(struct sheets *sheets, struct string *headers, struct string *row, struct arena scratch)
 {
     assert (fields.SpecialShop.id != -1 && fields.SpecialShop.name != -1 && fields.SpecialShop.quest);
     struct SpecialShop ret = {
         .id = string_parse_long(row[fields.SpecialShop.id], 10),
-        .name = *arena_copystring(&(manager->arena), row[fields.SpecialShop.name]),
+        .name = *arena_copystring(&sheets->arena, row[fields.SpecialShop.name]),
         .unlockQuestId = string_parse_long(row[fields.SpecialShop.quest], 10),
     };
 
@@ -493,7 +493,7 @@ static void sheet_row_SpecialShop(struct SheetManager *manager, struct string *h
         }
     }
 
-    array_append(manager->SpecialShop, ret);
+    array_append(sheets->SpecialShop, ret);
 }
 
 /*
@@ -502,7 +502,7 @@ static void sheet_row_SpecialShop(struct SheetManager *manager, struct string *h
 static struct CsvFieldDef fields_FateShop[] = {
     {.name = struct_string("#"), .fieldIdx = &fields.id},
 };
-static void sheet_row_FateShop(struct SheetManager *manager, struct string *headers, struct string *row, struct arena scratch)
+static void sheet_row_FateShop(struct sheets *sheets, struct string *headers, struct string *row, struct arena scratch)
 {
     assert (fields.id != -1);
     struct FateShop ret = {
@@ -525,7 +525,7 @@ static void sheet_row_FateShop(struct SheetManager *manager, struct string *head
         }
     }
 
-    array_append(manager->FateShop, ret);
+    array_append(sheets->FateShop, ret);
 }
 
 /*
@@ -534,7 +534,7 @@ static void sheet_row_FateShop(struct SheetManager *manager, struct string *head
 static struct CsvFieldDef fields_CustomTalk[] = {
     {.name = struct_string("#"), .fieldIdx = &fields.id},
 };
-static void sheet_row_CustomTalk(struct SheetManager *manager, struct string *headers, struct string *row, struct arena scratch)
+static void sheet_row_CustomTalk(struct sheets *sheets, struct string *headers, struct string *row, struct arena scratch)
 {
     assert (fields.id != -1);
     struct CustomTalk ret = {
@@ -553,7 +553,7 @@ static void sheet_row_CustomTalk(struct SheetManager *manager, struct string *he
         if (string_startswith(header, instructionPrefix)) {
             if (extract_indices(header, instructionPrefix, &first, NULL)) {
                 assert(first >= 0 && first < 30);
-                ret.scriptInstruction[first] = *arena_copystring(&(manager->arena), col);
+                ret.scriptInstruction[first] = *arena_copystring(&(sheets->arena), col);
             }
         }
         else if (string_startswith(header, argPrefix)) {
@@ -564,7 +564,7 @@ static void sheet_row_CustomTalk(struct SheetManager *manager, struct string *he
         }
     }
 
-    array_append(manager->CustomTalk, ret);
+    array_append(sheets->CustomTalk, ret);
 }
 
 /*
@@ -582,7 +582,7 @@ static struct CsvFieldDef fields_Aetheryte[] = {
     {.name = struct_string("Aetherstream{Y}"), .fieldIdx = &fields.Aetheryte.y},
     {.name = struct_string("Order"), .fieldIdx = &fields.Aetheryte.order},
 };
-static void sheet_row_Aetheryte(struct SheetManager *manager, struct string *headers, struct string *row, struct arena scratch)
+static void sheet_row_Aetheryte(struct sheets *sheets, struct string *headers, struct string *row, struct arena scratch)
 {
     assert (fields.Aetheryte.id != -1 &&
             fields.Aetheryte.placeName != -1 &&
@@ -622,7 +622,7 @@ static void sheet_row_Aetheryte(struct SheetManager *manager, struct string *hea
         }
     }
 
-    array_append(manager->Aetheryte, ret);
+    array_append(sheets->Aetheryte, ret);
 }
 
 
@@ -657,12 +657,12 @@ static unsigned find_header_fields(struct string *headers, size_t field_count, s
 
 
 struct load_sheet_params {
-    struct SheetManager *manager;
+    struct sheets *sheets;
     struct string csv_directory_path;
     struct string sheet_name;
     unsigned field_count;
     struct CsvFieldDef *fields;
-    void (*row_fn)(struct SheetManager *manager, struct string *headers, struct string *row, struct arena scratch);
+    void (*row_fn)(struct sheets *sheets, struct string *headers, struct string *row, struct arena scratch);
     void *collectionArray;
     size_t memberSize;
     ptrdiff_t keyOffset;
@@ -697,13 +697,13 @@ static void load_sheet(struct load_sheet_params params)
         struct string *row = csv_reader_nextrow(&reader, &(params.scratch));
         if (!row) break;
 
-        params.row_fn(params.manager, headers, row, params.scratch);
+        params.row_fn(params.sheets, headers, row, params.scratch);
     }
 
     // build index
     if (params.collectionArray) {
         unsigned row_count = array_length(params.collectionArray);
-        hashmap_init(params.hashIndex, row_count, arena_allocator(&(params.manager->arena)));
+        hashmap_init(params.hashIndex, row_count, arena_allocator(&(params.sheets->arena)));
         for (unsigned i = 0; i < row_count; i++) {
             void *value = params.collectionArray + (params.memberSize * i);
             int_fast32_t *keyp = (int_fast32_t *)(value + params.keyOffset);
@@ -715,93 +715,93 @@ static void load_sheet(struct load_sheet_params params)
 
 
 
-bool SheetManager_loadFromCsv(struct SheetManager *manager, struct string csv_directory_path)
+bool sheets_build_from_csvs(struct sheets *sheets, struct string csv_directory_path)
 {
-    struct arena scratch = arena_create(0x1000000, manager->allocator); // 16MB
+    struct arena scratch = arena_create(0x1000000, sheets->allocator); // 16MB
 
-    struct allocator *perm_allocator = arena_allocator(&(manager->arena));
+    struct allocator *perm_allocator = arena_allocator(&(sheets->arena));
 
     //ExVersion
-    manager->ExVersion = struct_array(struct ExVersion, perm_allocator);
+    sheets->ExVersion = struct_array(struct ExVersion, perm_allocator);
     load_sheet((struct load_sheet_params){
-        .manager = manager,
+        .sheets = sheets,
         .csv_directory_path = csv_directory_path,
         .sheet_name = struct_string("ExVersion.csv"),
         .field_count = countof(fields_ExVersion),
         .fields = fields_ExVersion,
         .row_fn = sheet_row_ExVersion,
-        .collectionArray = manager->ExVersion,
+        .collectionArray = sheets->ExVersion,
         .memberSize = sizeof(struct ExVersion),
         .keyOffset = offsetof(struct ExVersion, id),
-        .hashIndex = &(manager->ExVersionIndex),
+        .hashIndex = &(sheets->ExVersionIndex),
         .scratch = scratch,
     });
 
     //ItemUICategory
-    manager->ItemUICategory = (struct ItemUICategory *)array_create(sizeof(struct ItemUICategory), 0x80, perm_allocator);
+    sheets->ItemUICategory = (struct ItemUICategory *)array_create(sizeof(struct ItemUICategory), 0x80, perm_allocator);
     load_sheet((struct load_sheet_params){
-        .manager = manager,
+        .sheets = sheets,
         .csv_directory_path = csv_directory_path,
         .sheet_name = struct_string("ItemUICategory.csv"),
         .field_count = countof(fields_ItemUICategory),
         .fields = fields_ItemUICategory,
         .row_fn = sheet_row_ItemUICategory,
-        .collectionArray = manager->ItemUICategory,
+        .collectionArray = sheets->ItemUICategory,
         .memberSize = sizeof(struct ItemUICategory),
         .keyOffset = offsetof(struct ItemUICategory, id),
-        .hashIndex = &(manager->ItemUICategoryIndex),
+        .hashIndex = &(sheets->ItemUICategoryIndex),
         .scratch = scratch,
     });
 
     //ItemSearchCategory
-    manager->ItemSearchCategory = (struct ItemSearchCategory *)array_create(sizeof(struct ItemSearchCategory), 0x80, perm_allocator);
+    sheets->ItemSearchCategory = (struct ItemSearchCategory *)array_create(sizeof(struct ItemSearchCategory), 0x80, perm_allocator);
     load_sheet((struct load_sheet_params){
-        .manager = manager,
+        .sheets = sheets,
         .csv_directory_path = csv_directory_path,
         .sheet_name = struct_string("ItemSearchCategory.csv"),
         .field_count = countof(fields_ItemSearchCategory),
         .fields = fields_ItemSearchCategory,
         .row_fn = sheet_row_ItemSearchCategory,
-        .collectionArray = manager->ItemSearchCategory,
+        .collectionArray = sheets->ItemSearchCategory,
         .memberSize = sizeof(struct ItemSearchCategory),
         .keyOffset = offsetof(struct ItemSearchCategory, id),
-        .hashIndex = &(manager->ItemSearchCategoryIndex),
+        .hashIndex = &(sheets->ItemSearchCategoryIndex),
         .scratch = scratch,
     });
 
     //Item
-    manager->Item = (struct Item *)array_create(sizeof(struct ItemUICategory), 0x20000, perm_allocator);
+    sheets->Item = (struct Item *)array_create(sizeof(struct ItemUICategory), 0x20000, perm_allocator);
     load_sheet((struct load_sheet_params){
-        .manager = manager,
+        .sheets = sheets,
         .csv_directory_path = csv_directory_path,
         .sheet_name = struct_string("Item.csv"),
         .field_count = countof(fields_Item),
         .fields = fields_Item,
         .row_fn = sheet_row_Item,
-        .collectionArray = manager->Item,
+        .collectionArray = sheets->Item,
         .memberSize = sizeof(struct Item),
         .keyOffset = offsetof(struct Item, id),
-        .hashIndex = &(manager->ItemIndex),
+        .hashIndex = &(sheets->ItemIndex),
         .scratch = scratch,
     });
 
     //ENpc
-    manager->ENpc = (struct ENpc *)array_create(sizeof(struct ENpc), 0x10000, perm_allocator);
+    sheets->ENpc = (struct ENpc *)array_create(sizeof(struct ENpc), 0x10000, perm_allocator);
     load_sheet((struct load_sheet_params){
-        .manager = manager,
+        .sheets = sheets,
         .csv_directory_path = csv_directory_path,
         .sheet_name = struct_string("ENpcResident.csv"),
         .field_count = countof(fields_ENpcResident),
         .fields = fields_ENpcResident,
         .row_fn = sheet_row_ENpc,
-        .collectionArray = manager->ENpc,
+        .collectionArray = sheets->ENpc,
         .memberSize = sizeof(struct ENpc),
         .keyOffset = offsetof(struct ENpc, id),
-        .hashIndex = &(manager->ENpcIndex),
+        .hashIndex = &(sheets->ENpcIndex),
         .scratch = scratch,
     });
     load_sheet((struct load_sheet_params){
-        .manager = manager,
+        .sheets = sheets,
         .csv_directory_path = csv_directory_path,
         .sheet_name = struct_string("ENpcBase.csv"),
         .field_count = countof(fields_ENpcBase),
@@ -812,130 +812,130 @@ bool SheetManager_loadFromCsv(struct SheetManager *manager, struct string csv_di
     });
 
     //Level
-    manager->Level = (struct Level *)array_create(sizeof(struct Level), 0x10000, perm_allocator);
+    sheets->Level = (struct Level *)array_create(sizeof(struct Level), 0x10000, perm_allocator);
     load_sheet((struct load_sheet_params){
-        .manager = manager,
+        .sheets = sheets,
         .csv_directory_path = csv_directory_path,
         .sheet_name = struct_string("Level.csv"),
         .field_count = countof(fields_Level),
         .fields = fields_Level,
         .row_fn = sheet_row_Level,
-        .collectionArray = manager->Level,
+        .collectionArray = sheets->Level,
         .memberSize = sizeof(struct Level),
         .keyOffset = offsetof(struct Level, id),
-        .hashIndex = &(manager->LevelIndex),
+        .hashIndex = &(sheets->LevelIndex),
         .scratch = scratch,
     });
 
     //PlaceName
-    manager->PlaceName = (struct PlaceName *)array_create(sizeof(struct PlaceName), 0x2000, perm_allocator);
+    sheets->PlaceName = (struct PlaceName *)array_create(sizeof(struct PlaceName), 0x2000, perm_allocator);
     load_sheet((struct load_sheet_params){
-        .manager = manager,
+        .sheets = sheets,
         .csv_directory_path = csv_directory_path,
         .sheet_name = struct_string("PlaceName.csv"),
         .field_count = countof(fields_PlaceName),
         .fields = fields_PlaceName,
         .row_fn = sheet_row_PlaceName,
-        .collectionArray = manager->PlaceName,
+        .collectionArray = sheets->PlaceName,
         .memberSize = sizeof(struct PlaceName),
         .keyOffset = offsetof(struct PlaceName, id),
-        .hashIndex = &(manager->PlaceNameIndex),
+        .hashIndex = &(sheets->PlaceNameIndex),
         .scratch = scratch,
     });
 
     //Map
-    manager->Map = (struct Map *)array_create(sizeof(struct Map), 0x800, perm_allocator);
+    sheets->Map = (struct Map *)array_create(sizeof(struct Map), 0x800, perm_allocator);
     load_sheet((struct load_sheet_params){
-        .manager = manager,
+        .sheets = sheets,
         .csv_directory_path = csv_directory_path,
         .sheet_name = struct_string("Map.csv"),
         .field_count = countof(fields_Map),
         .fields = fields_Map,
         .row_fn = sheet_row_Map,
-        .collectionArray = manager->Map,
+        .collectionArray = sheets->Map,
         .memberSize = sizeof(struct Map),
         .keyOffset = offsetof(struct Map, id),
-        .hashIndex = &(manager->MapIndex),
+        .hashIndex = &(sheets->MapIndex),
         .scratch = scratch,
     });
 
     // TerritoryType
-    manager->TerritoryType = (struct TerritoryType *)array_create(sizeof(struct TerritoryType), 0x800, perm_allocator);
+    sheets->TerritoryType = (struct TerritoryType *)array_create(sizeof(struct TerritoryType), 0x800, perm_allocator);
     load_sheet((struct load_sheet_params){
-        .manager = manager,
+        .sheets = sheets,
         .csv_directory_path = csv_directory_path,
         .sheet_name = struct_string("TerritoryType.csv"),
         .field_count = countof(fields_TerritoryType),
         .fields = fields_TerritoryType,
         .row_fn = sheet_row_TerritoryType,
-        .collectionArray = manager->TerritoryType,
+        .collectionArray = sheets->TerritoryType,
         .memberSize = sizeof(struct TerritoryType),
         .keyOffset = offsetof(struct TerritoryType, id),
-        .hashIndex = &(manager->TerritoryTypeIndex),
+        .hashIndex = &(sheets->TerritoryTypeIndex),
         .scratch = scratch,
     });
 
     // SpecialShop
-    manager->SpecialShop = (struct SpecialShop *)array_create(sizeof(struct SpecialShop), 0x800, perm_allocator);
+    sheets->SpecialShop = (struct SpecialShop *)array_create(sizeof(struct SpecialShop), 0x800, perm_allocator);
     load_sheet((struct load_sheet_params){
-        .manager = manager,
+        .sheets = sheets,
         .csv_directory_path = csv_directory_path,
         .sheet_name = struct_string("SpecialShop.csv"),
         .field_count = countof(fields_SpecialShop),
         .fields = fields_SpecialShop,
         .row_fn = sheet_row_SpecialShop,
-        .collectionArray = manager->SpecialShop,
+        .collectionArray = sheets->SpecialShop,
         .memberSize = sizeof(struct SpecialShop),
         .keyOffset = offsetof(struct SpecialShop, id),
-        .hashIndex = &(manager->SpecialShopIndex),
+        .hashIndex = &(sheets->SpecialShopIndex),
         .scratch = scratch,
     });
 
     // FateShop
-    manager->FateShop = (struct FateShop *)array_create(sizeof(struct FateShop), 0x20, perm_allocator);
+    sheets->FateShop = (struct FateShop *)array_create(sizeof(struct FateShop), 0x20, perm_allocator);
     load_sheet((struct load_sheet_params){
-        .manager = manager,
+        .sheets = sheets,
         .csv_directory_path = csv_directory_path,
         .sheet_name = struct_string("FateShop.csv"),
         .field_count = countof(fields_FateShop),
         .fields = fields_FateShop,
         .row_fn = sheet_row_FateShop,
-        .collectionArray = manager->FateShop,
+        .collectionArray = sheets->FateShop,
         .memberSize = sizeof(struct FateShop),
         .keyOffset = offsetof(struct FateShop, id),
-        .hashIndex = &(manager->FateShopIndex),
+        .hashIndex = &(sheets->FateShopIndex),
         .scratch = scratch,
     });
 
     // Aetheryte
-    manager->Aetheryte = (struct Aetheryte *)array_create(sizeof(struct Aetheryte), 0x100, perm_allocator);
+    sheets->Aetheryte = (struct Aetheryte *)array_create(sizeof(struct Aetheryte), 0x100, perm_allocator);
     load_sheet((struct load_sheet_params){
-        .manager = manager,
+        .sheets = sheets,
         .csv_directory_path = csv_directory_path,
         .sheet_name = struct_string("Aetheryte.csv"),
         .field_count = countof(fields_Aetheryte),
         .fields = fields_Aetheryte,
         .row_fn = sheet_row_Aetheryte,
-        .collectionArray = manager->Aetheryte,
+        .collectionArray = sheets->Aetheryte,
         .memberSize = sizeof(struct Aetheryte),
         .keyOffset = offsetof(struct Aetheryte, id),
-        .hashIndex = &(manager->AetheryteIndex),
+        .hashIndex = &(sheets->AetheryteIndex),
         .scratch = scratch,
     });
 
     // CustomTalk
-    manager->CustomTalk = (struct CustomTalk *)array_create(sizeof(struct CustomTalk), 0x400, perm_allocator);
+    sheets->CustomTalk = (struct CustomTalk *)array_create(sizeof(struct CustomTalk), 0x400, perm_allocator);
     load_sheet((struct load_sheet_params){
-        .manager = manager,
+        .sheets = sheets,
         .csv_directory_path = csv_directory_path,
         .sheet_name = struct_string("CustomTalk.csv"),
         .field_count = countof(fields_CustomTalk),
         .fields = fields_CustomTalk,
         .row_fn = sheet_row_CustomTalk,
-        .collectionArray = manager->CustomTalk,
+        .collectionArray = sheets->CustomTalk,
         .memberSize = sizeof(struct CustomTalk),
         .keyOffset = offsetof(struct CustomTalk, id),
-        .hashIndex = &(manager->CustomTalkIndex),
+        .hashIndex = &(sheets->CustomTalkIndex),
         .scratch = scratch,
     });
 
@@ -964,11 +964,11 @@ bool SheetManager_loadFromCsv(struct SheetManager *manager, struct string csv_di
      *
      */
 
-    size_t item_count = array_length(manager->Item);
-    size_t npc_count = array_length(manager->ENpc);
-    struct ENpc *wilmetta = (struct ENpc *)hashmap_get(&(manager->ENpcIndex), hashmap_hash32(1037312));
-    struct SpecialShop *special_shop = (struct SpecialShop *)hashmap_get(&(manager->SpecialShopIndex), hashmap_hash32(1770476));
-    struct FateShop *fate_shop = (struct FateShop *)hashmap_get(&(manager->FateShopIndex), hashmap_hash32(1049528));
+    size_t item_count = array_length(sheets->Item);
+    size_t npc_count = array_length(sheets->ENpc);
+    struct ENpc *wilmetta = (struct ENpc *)hashmap_get(&(sheets->ENpcIndex), hashmap_hash32(1037312));
+    struct SpecialShop *special_shop = (struct SpecialShop *)hashmap_get(&(sheets->SpecialShopIndex), hashmap_hash32(1770476));
+    struct FateShop *fate_shop = (struct FateShop *)hashmap_get(&(sheets->FateShopIndex), hashmap_hash32(1049528));
 
     arena_cleanup(&scratch);
     return true;
@@ -999,13 +999,24 @@ static bool extract_indices(struct string header, struct string prefix, signed *
 }
 
 
+bool sheets_save_datfile(struct sheets *sheets, struct string datfile_path)
+{
+    return false;
+}
 
+bool sheets_load_datfile(struct sheets *sheets, struct string datfile_path)
+{
+    return false;
+}
+
+
+/*
 #include "../iowriter_impl_libc.h"
 #include "../datfile.h"
 
 static void datfiledemocode()
 {
-    struct SheetManager manager = {0};
+    struct sheets manager = {0};
 
     // writing dat file
     struct iowriter_libc libc_writer = {0};
@@ -1056,3 +1067,4 @@ static void datfiledemocode()
     }
 
 }
+*/

@@ -3,7 +3,7 @@
 
 bool versions_table(struct app *app)
 {
-    int shop_count = array_length(app->sheetManager.SpecialShop);
+    int shop_count = array_length(app->sheets.SpecialShop);
     int column_count = 3;
 
     ImGui::Begin("SpecialShop", NULL);
@@ -19,7 +19,7 @@ bool versions_table(struct app *app)
         clipper.Begin(shop_count);
         while (clipper.Step()) {
             for (int i=clipper.DisplayStart; i < clipper.DisplayEnd; i++) {
-                struct SpecialShop *shop = app->sheetManager.SpecialShop + i;
+                struct SpecialShop *shop = app->sheets.SpecialShop + i;
                 ImGui::TableNextRow();
 
                 ImGui::TableNextColumn();
@@ -41,7 +41,7 @@ bool versions_table(struct app *app)
 
 bool items_table(struct app *app)
 {
-    int item_count = array_length(app->sheetManager.Item);
+    int item_count = array_length(app->sheets.Item);
     int column_count = 5;
 
     ImGui::Begin("Item", NULL);
@@ -58,10 +58,10 @@ bool items_table(struct app *app)
         clipper.Begin(item_count);
         while(clipper.Step()) {
             for (int i=clipper.DisplayStart; i < clipper.DisplayEnd; i++) {
-                struct Item *item = app->sheetManager.Item + i;
+                struct Item *item = app->sheets.Item + i;
                 hashmap_key32 key = hashmap_hash32(item->uiCategoryId);
-                struct ItemUICategory *uiCategory = (struct ItemUICategory *)hashmap_get(&(app->sheetManager.ItemUICategoryIndex), key);
-                struct ItemSearchCategory *searchCategory = (struct ItemSearchCategory *)hashmap_get(&(app->sheetManager.ItemSearchCategoryIndex), hashmap_hash32(item->searchCategoryId));
+                struct ItemUICategory *uiCategory = (struct ItemUICategory *)hashmap_get(&(app->sheets.ItemUICategoryIndex), key);
+                struct ItemSearchCategory *searchCategory = (struct ItemSearchCategory *)hashmap_get(&(app->sheets.ItemSearchCategoryIndex), hashmap_hash32(item->searchCategoryId));
 
                 ImGui::TableNextRow();
 

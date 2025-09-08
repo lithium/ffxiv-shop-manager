@@ -6,7 +6,7 @@
 extern "C" {
 #include "allocator.h"
 #include "allocator_impl_libc.h"
-#include "sheets/SheetManager.h"
+#include "sheets.h"
 }
 
 
@@ -45,7 +45,7 @@ struct app {
         struct string csvs_dir;
     } prefs;
 
-    struct SheetManager sheetManager;
+    struct sheets sheets;
     bool datfileLoaded;
 
     struct arena perm;

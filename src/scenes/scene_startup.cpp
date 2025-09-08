@@ -4,7 +4,7 @@
 #include <SDL3/SDL_dialog.h>
 
 extern "C" {
-#include "../sheets/SheetManager.h"
+#include "../sheets.h"
 #include "../task.h"
 #include "../path.h"
 #include "../allocator_impl_libc.h"
@@ -51,8 +51,11 @@ static int generate_datfile_main(struct task *task, void *ctx)
 {
     struct app *app = (struct app *)ctx;
 
-    struct string dirname = struct_string0(csv_input_buffer);
-    SheetManager_loadFromCsv(&app->sheetManager, dirname);
+    struct string csvs_dir = struct_string0(csv_input_buffer);
+    if (sheets_build_from_csvs(&app->sheets, csvs_dir)) {
+        struct string save_dir = struct_string0(save_input_buffer);
+        sheets_save_datfile(&app->sheets, save_dir);
+    }
 
     return 0;
 }
@@ -86,7 +89,8 @@ SDL_AppResult scene_startup_setup(struct app *app)
     scratch.sp = sp;
 
 
-    task_init(&load_data_task, struct_string("ffxiv-shop-manager-loader"), load_data_main, app);
+    task_init(&generate_datfile_task, struct_string("ffxiv-shopmanager-datfile"), generate_datfile_main, app);
+    task_init(&load_data_task, struct_string("ffxiv-shopmanager-loader"), load_data_main, app);
     task_start(&load_data_task);
 
     return SDL_APP_CONTINUE;
@@ -106,6 +110,12 @@ SDL_AppResult scene_startup_event(struct app *app, SDL_Event *event)
     return SDL_APP_CONTINUE;
 }
 
+static void next_scene()
+{
+    static int foo = 42;
+
+}
+
 SDL_AppResult scene_startup_frame(struct app *app)
 {
     if (!load_data_task.finished && task_try_finished(&load_data_task)) {
@@ -114,10 +124,16 @@ SDL_AppResult scene_startup_frame(struct app *app)
             memcpy(save_input_buffer, app->prefs.save_dir.data, app->prefs.save_dir.length);
             memcpy(csv_input_buffer, app->prefs.csvs_dir.data, app->prefs.csvs_dir.length);
         } else {
-            // TODO: transition to new scene
+            next_scene();
         }
     }
 
+    if (generate_datfile_task.started && !generate_datfile_task.finished && task_try_finished(&generate_datfile_task)) {
+        next_scene();
+    }
+
+
+    bool show_spinner = (!load_data_task.finished || (generate_datfile_task.started && !generate_datfile_task.finished));
 
     ImGui_ImplSDLRenderer3_NewFrame();
     ImGui_ImplSDL3_NewFrame();
@@ -127,10 +143,14 @@ SDL_AppResult scene_startup_frame(struct app *app)
     ImGui::SetNextWindowSize(ImVec2(app->window_width, app->window_height));
 
     ImGui::Begin("main", NULL, ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoNavFocus);
-    if (load_data_task.finished) {
+    if (!show_spinner) {
         prompt_for_prefs(app);
     } else {
-        ImGui::Text("Loading...");
+        if (generate_datfile_task.started) {
+            ImGui::Text("Generating...");
+        } else {
+            ImGui::Text("Loading...");
+        }
     }
     ImGui::End();
 
@@ -142,7 +162,7 @@ SDL_AppResult scene_startup_frame(struct app *app)
     ImGui_ImplSDLRenderer3_RenderDrawData(ImGui::GetDrawData(), app->renderer);
 
 
-    if (!load_data_task.finished) {
+    if (show_spinner) {
         SDL_FRect rect = {
             .x=app->window_width/2 - 12,
             .y=app->window_height/2 - 12,
@@ -223,7 +243,9 @@ static void prompt_for_prefs(struct app *app)
         SDL_ShowOpenFolderDialog(csv_dialog_callback, app, app->window, csv_input_buffer, false);
     }
     if (csv_input_looks_valid) {
-        ImGui::Button("Generate datfile");
+        if (ImGui::Button("Generate datfile")) {
+            task_start(&generate_datfile_task);
+        }
     } else {
         ImGui::Text("Does not seem like a valid CSV directory.");
     }

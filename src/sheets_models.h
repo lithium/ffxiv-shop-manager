@@ -2,9 +2,9 @@
 
 #include <stdint.h>
 
-#include "../struct_string.h"
-#include "../struct_array.h"
-#include "../hashmap.h"
+#include "struct_string.h"
+#include "struct_array.h"
+#include "hashmap.h"
 
 struct ExVersion {
     int_fast32_t id;
