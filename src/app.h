@@ -30,6 +30,8 @@ struct app {
     SDL_Renderer *renderer;
     enum app_state state;
 
+    struct string base_path;
+
     struct scene *scenes;
     size_t scene_count;
     unsigned active_scene_idx;

@@ -66,14 +66,24 @@ SDL_AppResult scene_startup_setup(struct app *app)
     save_input_buffer = arena_new(&scratch, char, input_buffer_size);
     save_input_buffer[0] = 0;
 
+    const char *env_base_dir = SDL_getenv("SHOPMANAGER_BASEDIR");
+    if (env_base_dir) {
+        app->base_path = struct_string0(env_base_dir);
+    } else {
+        app->base_path = struct_string0(SDL_GetBasePath());
+    }
 
-    // load assets
-    static SDL_Surface *surface = NULL;
-    surface = IMG_Load("/home/wiggins/src/ffxiv-shop-manager/assets/loading.png");
+    // load texture assets
+    char *sp = scratch.sp;
+
+    struct string loading_path = path_join(app->base_path, struct_string("assets/loading.png"), &scratch);
+    SDL_IOStream *sdlio = SDL_IOFromFile(loading_path.data, "r");
+    SDL_Surface *surface = IMG_Load_IO(sdlio, true);
     SDL_SetSurfaceColorKey(surface, true, SDL_MapSurfaceRGB(surface, 0, 0xFF, 0xFF));
     spinnerTexture = SDL_CreateTextureFromSurface(app->renderer, surface);
     SDL_DestroySurface(surface);
 
+    scratch.sp = sp;
 
 
     task_init(&load_data_task, struct_string("ffxiv-shop-manager-loader"), load_data_main, app);
