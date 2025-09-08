@@ -3,6 +3,17 @@
 struct string STRING_WHITESPACE = struct_string(" \f\n\r\t\v");
 
 
+struct string struct_string0(const char *nullterminated_string)
+{
+    struct string ret = {
+        .data = (char *)nullterminated_string,
+    };
+    for (const char *p = nullterminated_string; p && *p; p++) {
+        ret.length++;
+    }
+    return ret;
+}
+
 signed string_comparen(struct string a, struct string b, size_t n)
 {
     for (size_t i=0; i < n; i++) {

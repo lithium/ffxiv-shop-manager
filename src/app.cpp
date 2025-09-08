@@ -3,6 +3,11 @@
 
 #include <string.h>  // memset
 
+extern "C" {
+#include "ioreader_impl_sdl3.h"
+#include "ini_reader.h"
+}
+
 static struct scene kAllScenes[] = {
     kSceneStartup
 };
@@ -19,6 +24,7 @@ void app_init(struct app *app, int window_width, int window_height)
     app->active_scene_idx = 0;
     app->state = kAppState_Startup;
     app->allocator = &kLibcAllocator;
+    arena_init(&app->perm, 0x10000, app->allocator);
 }
 
 void app_change_scene(struct app *app, unsigned scene_idx)
@@ -34,4 +40,39 @@ void app_change_scene(struct app *app, unsigned scene_idx)
     if (entering && entering->setup) {
         entering->setup(app);
     }
+}
+
+void app_load_preferences(struct app *app, struct arena scratch)
+{
+    char *pref_path = SDL_GetPrefPath(APP_ORG_NAME, APP_NAME);
+
+    struct string ini_path = string_concat(struct_string0(pref_path), struct_string("ffxiv-shop-manager.ini"), &scratch);
+    struct ioreader_sdl3 prefs_file = {0};
+    struct ioreader *prefs_io = ioreader_sdl3_from_file(&prefs_file, string_nullify(ini_path, &scratch), "r");
+    if (prefs_io != NULL) {
+        struct ini_reader prefs_ini = {0};
+        ini_reader_init(&prefs_ini, prefs_io, 0x1000, &scratch);
+
+        for (char *sp = scratch.sp; true; scratch.sp = sp) {
+            struct ini_value row = ini_reader_next(&prefs_ini, &scratch);
+            if (row.valid && row.section.length == 0) {
+                if (string_equals(row.key, struct_string("save_directory"))) {
+                    app->prefs.save_dir = *arena_copystring(&app->perm, row.value);
+                }
+                else if (string_equals(row.key, struct_string("csv_directory"))) {
+                    app->prefs.csvs_dir = *arena_copystring(&app->perm, row.value);
+                }
+            }
+        }
+
+        ioreader_sdl3_close(&prefs_file);
+    }
+
+    if (!app->prefs.save_dir.length) {
+        app->prefs.save_dir = *arena_copystring(&app->perm, struct_string0(pref_path));
+    }
+    if (!app->prefs.csvs_dir.length) {
+        app->prefs.csvs_dir = app->prefs.save_dir;
+    }
+    app->prefsLoaded = true;
 }

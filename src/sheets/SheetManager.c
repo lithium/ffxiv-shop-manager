@@ -6,6 +6,7 @@
 
 #define countof(a) (sizeof(a) / sizeof(*(a)))
 
+#include "../path.h"
 #include "../csv_reader.h"
 #include "../ioreader_impl_libc.h"
 
@@ -626,19 +627,6 @@ static void sheet_row_Aetheryte(struct SheetManager *manager, struct string *hea
 
 
 
-static struct string path_join(struct string dirname, struct string filename, struct arena *scratch)
-{
-    size_t len = dirname.length + filename.length + 1;
-    struct string ret = {
-        .data = arena_new(scratch, char, len + 1), // extra byte for null terminator
-        .length = len,
-    };
-    memcpy(ret.data, dirname.data, dirname.length);
-    ret.data[dirname.length] = '/';
-    memcpy(ret.data + dirname.length + 1, filename.data, filename.length);
-    ret.data[ret.length] = 0; // null terminate
-    return ret;
-}
 
 static void reset_field_idxs()
 {

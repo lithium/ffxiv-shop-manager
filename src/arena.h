@@ -27,4 +27,6 @@ struct allocator *arena_allocator(struct arena *arena);
 struct string *arena_copystring(struct arena *arena, struct string s);
 
 
+struct string string_concat(struct string s, struct string s2, struct arena *arena);
+const char *string_nullify(struct string s, struct arena *arena);
 

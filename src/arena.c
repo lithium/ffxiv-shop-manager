@@ -78,4 +78,27 @@ struct string *arena_copystring(struct arena *arena, struct string s)
     ret->length = s.length;
     memcpy(ret->data, s.data, s.length);
     return ret;
- }
+}
+
+struct string string_concat(struct string s1, struct string s2, struct arena *arena)
+{
+    size_t len = s1.length + s2.length;
+    struct string ret = {
+        .data = arena_alloc(arena, sizeof(char), len),
+        .length = len
+    };
+    memcpy(ret.data, s1.data, s1.length);
+    memcpy(ret.data + s1.length, s2.data, s2.length);
+    return ret;
+}
+
+const char *string_nullify(struct string s, struct arena *arena)
+{
+    struct string ret = {
+        .data = arena_alloc(arena, sizeof(char), s.length+1),
+        .length = s.length
+    };
+    memcpy(ret.data, s.data, s.length);
+    ret.data[s.length] = 0;
+    return ret.data;
+}

@@ -11,6 +11,7 @@ struct string {
 };
 #define struct_string(S)  ((struct string){.data=(char *)(S), .length=sizeof(S)-1})
 
+struct string struct_string0(const char *nullterminated_string);
 
 signed string_compare(struct string a, struct string b);
 signed string_comparen(struct string a, struct string b, size_t n);
@@ -35,3 +36,5 @@ long string_parse_long(struct string s, int base);
 double string_parse_double(struct string s, int base);
 
 extern struct string STRING_WHITESPACE;
+
+

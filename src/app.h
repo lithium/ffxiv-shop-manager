@@ -9,6 +9,11 @@ extern "C" {
 #include "sheets/SheetManager.h"
 }
 
+
+#define APP_ORG_NAME "nobody"
+#define APP_NAME "ffxiv-shop-manager"
+
+
 enum app_state {
     kAppState_Startup = 0,
 };
@@ -32,10 +37,20 @@ struct app {
     float window_width;
     float window_height;
 
+    bool prefsLoaded;
+    struct app_preferences {
+        struct string save_dir;
+        struct string csvs_dir;
+    } prefs;
+
     struct SheetManager sheetManager;
+    bool datfileLoaded;
+
+    struct arena perm;
     struct allocator *allocator;
 };
 
 
 void app_init(struct app *app, int window_width, int window_height);
 void app_change_scene(struct app *app, unsigned scene_idx);
+void app_load_preferences(struct app *app, struct arena scratch);

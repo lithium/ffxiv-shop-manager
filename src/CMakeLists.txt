@@ -39,6 +39,11 @@ add_executable(ffxiv-shop-manager main.cpp
     task.c
     ini_reader.h
     ini_reader.c
+    path.c
+    path.h
+    ioreader_impl_sdl3.h
+    ioreader_impl_sdl3.c
+
 
 
 )

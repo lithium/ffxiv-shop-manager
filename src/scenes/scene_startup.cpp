@@ -3,6 +3,8 @@
 extern "C" {
 #include "../sheets/SheetManager.h"
 #include "../task.h"
+#include "../path.h"
+#include "../allocator_impl_libc.h"
 }
 
 const struct scene kSceneStartup = {
@@ -16,10 +18,19 @@ const struct scene kSceneStartup = {
 static SDL_Texture *spinnerTexture = NULL;
 
 
+
 struct task load_data_task = {0};
 int load_data_main(struct task *task, void *ctx)
 {
     struct app *app = (struct app *)ctx;
+    struct arena scratch = {0};
+    arena_init(&scratch, 0x1000, &kLibcAllocator);
+
+
+    app_load_preferences(app, scratch);
+    //app_load_datfile(app, &scratch);
+
+
     struct string dirname = struct_string("/home/wiggins/src/ffxiv-shop-manager/.xiv-cache");
     SheetManager_loadFromCsv(&(app->sheetManager), dirname);
     return 0;
