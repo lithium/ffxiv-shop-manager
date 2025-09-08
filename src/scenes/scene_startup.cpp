@@ -1,6 +1,7 @@
 #include "scene_startup.h"
 
 #include "SDL3/SDL_filesystem.h"
+#include <SDL3/SDL_dialog.h>
 
 extern "C" {
 #include "../sheets/SheetManager.h"
@@ -9,6 +10,7 @@ extern "C" {
 #include "../allocator_impl_libc.h"
 }
 
+
 const struct scene kSceneStartup = {
     .setup = scene_startup_setup,
     .event = scene_startup_event,
@@ -16,14 +18,21 @@ const struct scene kSceneStartup = {
     .shutdown = scene_startup_shutdown,
 };
 
+static struct string datfile_name = struct_string("ffxiv-shop-manager.dat");
 
 static SDL_Texture *spinnerTexture = NULL;
 
-static const size_t csv_input_buffer_size = 0x100;
+static const size_t input_buffer_size = 0x100;
 static char *csv_input_buffer = NULL;
 static bool csv_input_looks_valid = false;
+
+static char *save_input_buffer = NULL;
+static bool save_input_looks_valid = false;
+
 static struct arena scratch = {0};
-static void ask_for_csv_dir(struct app *app);
+
+static void prompt_for_prefs(struct app *app);
+static void check_csv_input_dir(struct arena arena);
 
 
 static struct task load_data_task = {0};
@@ -31,22 +40,31 @@ static int load_data_main(struct task *task, void *ctx)
 {
     struct app *app = (struct app *)ctx;
 
-
     app_load_preferences(app, scratch);
-    //app_load_datfile(app, &scratch);
-
-    // struct string dirname = struct_string("/home/wiggins/src/ffxiv-shop-manager/.xiv-cache");
-    // SheetManager_loadFromCsv(&(app->sheetManager), dirname);
+    //app_load_datfile(app, scratch);
 
     return 0;
 }
 
+static struct task generate_datfile_task = {0};
+static int generate_datfile_main(struct task *task, void *ctx)
+{
+    struct app *app = (struct app *)ctx;
+
+    struct string dirname = struct_string0(csv_input_buffer);
+    SheetManager_loadFromCsv(&app->sheetManager, dirname);
+
+    return 0;
+}
 
 SDL_AppResult scene_startup_setup(struct app *app)
 {
     arena_init(&scratch, 0x1000, &kLibcAllocator);
-    csv_input_buffer = arena_new(&scratch, char, csv_input_buffer_size);
+    csv_input_buffer = arena_new(&scratch, char, input_buffer_size);
     csv_input_buffer[0] = 0;
+
+    save_input_buffer = arena_new(&scratch, char, input_buffer_size);
+    save_input_buffer[0] = 0;
 
 
     // load assets
@@ -57,7 +75,6 @@ SDL_AppResult scene_startup_setup(struct app *app)
     SDL_DestroySurface(surface);
 
 
-    SheetManager_init(&(app->sheetManager), app->allocator);
 
     task_init(&load_data_task, struct_string("ffxiv-shop-manager-loader"), load_data_main, app);
     task_start(&load_data_task);
@@ -79,15 +96,12 @@ SDL_AppResult scene_startup_event(struct app *app, SDL_Event *event)
     return SDL_APP_CONTINUE;
 }
 
-
-bool versions_table(struct app *app);
-bool items_table(struct app *app);
-
 SDL_AppResult scene_startup_frame(struct app *app)
 {
     if (!load_data_task.finished && task_try_finished(&load_data_task)) {
         SDL_Log("Thread Done only once!!");
         if (!app->datfileLoaded) {
+            memcpy(save_input_buffer, app->prefs.save_dir.data, app->prefs.save_dir.length);
             memcpy(csv_input_buffer, app->prefs.csvs_dir.data, app->prefs.csvs_dir.length);
         } else {
             // TODO: transition to new scene
@@ -104,7 +118,7 @@ SDL_AppResult scene_startup_frame(struct app *app)
 
     ImGui::Begin("main", NULL, ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoNavFocus);
     if (load_data_task.finished) {
-        ask_for_csv_dir(app);
+        prompt_for_prefs(app);
     } else {
         ImGui::Text("Loading...");
     }
@@ -137,17 +151,15 @@ SDL_AppResult scene_startup_frame(struct app *app)
 }
 
 
-void check_csv_input_dir(struct arena arena) {
+static void check_csv_input_dir(struct arena arena)
+{
     struct string items_path = path_join(struct_string0(csv_input_buffer), struct_string("Item.csv"), &arena);
     SDL_PathInfo info = {.size = 0};
     bool exists = SDL_GetPathInfo(items_path.data, &info) && info.size > 0;
     csv_input_looks_valid = exists;
 }
-
-#include <SDL3/SDL_dialog.h>
-static void dialogfile_callback(void *userdata, const char * const *filelist, int filter)
+static void csv_dialog_callback(void *userdata, const char * const *filelist, int filter)
 {
-    int foo = 42;
     if (*filelist) {
         struct string path = struct_string0(*filelist);
         memcpy(csv_input_buffer, path.data, path.length+1);
@@ -155,21 +167,55 @@ static void dialogfile_callback(void *userdata, const char * const *filelist, in
     }
 }
 
-
-void ask_for_csv_dir(struct app *app)
+static void check_save_input(struct arena arena)
 {
-    ImGui::Text("No datfile found.");
-    if (ImGui::InputText("CSVs Directory", csv_input_buffer, csv_input_buffer_size, 0, NULL, NULL)) {
+    struct string datfile_path = path_join(struct_string0(save_input_buffer), datfile_name, &arena);
+    SDL_PathInfo info = {.size = 0};
+    bool exists = SDL_GetPathInfo(datfile_path.data, &info) && info.size > 0;
+    save_input_looks_valid = exists;
+}
+static void save_dialog_callback(void *userdata, const char * const *filelist, int filter)
+{
+    if (*filelist) {
+        struct string path = struct_string0(*filelist);
+        memcpy(save_input_buffer, path.data, path.length+1);
+        check_save_input(scratch);
+    }
+}
+
+static void prompt_for_prefs(struct app *app)
+{
+
+    ImGui::Dummy(ImVec2(0,20));
+    if (ImGui::InputText("Save Directory", save_input_buffer, input_buffer_size, 0, NULL, NULL)) {
+        check_save_input(scratch);
+    }
+    ImGui::SameLine();
+    if (ImGui::Button("Browse...##save")) {
+        SDL_ShowOpenFolderDialog(save_dialog_callback, app, app->window, save_input_buffer, false);
+    }
+    if (save_input_looks_valid) {
+        ImGui::Button("Load datfile");
+    } else {
+        ImGui::Text("No datfile found.");
+    }
+
+    ImGui::Dummy(ImVec2(0,35));
+    ImGui::Separator();
+    ImGui::Dummy(ImVec2(0,20));
+
+
+    if (ImGui::InputText("CSVs Directory", csv_input_buffer, input_buffer_size, 0, NULL, NULL)) {
         check_csv_input_dir(scratch);
     }
     ImGui::SameLine();
-    if (ImGui::Button("Browse...")) {
-        SDL_ShowOpenFolderDialog(dialogfile_callback, app, app->window, csv_input_buffer, false);
+    if (ImGui::Button("Browse...##csv")) {
+        SDL_ShowOpenFolderDialog(csv_dialog_callback, app, app->window, csv_input_buffer, false);
     }
-
     if (csv_input_looks_valid) {
         ImGui::Button("Generate datfile");
     } else {
         ImGui::Text("Does not seem like a valid CSV directory.");
     }
+
 }

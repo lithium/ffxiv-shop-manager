@@ -25,6 +25,7 @@ void app_init(struct app *app, int window_width, int window_height)
     app->state = kAppState_Startup;
     app->allocator = &kLibcAllocator;
     arena_init(&app->perm, 0x10000, app->allocator);
+    SheetManager_init(&app->sheetManager, app->allocator);
 }
 
 void app_change_scene(struct app *app, unsigned scene_idx)
