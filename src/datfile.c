@@ -71,6 +71,129 @@ ssize_t datfile_write_section(struct iostream *writer, struct string section_nam
     return total;
 }
 
+static ssize_t datfile_write_descriptor_table(struct iostream *writer, void *p, struct datfile_descriptor *descr, size_t descr_count)
+{
+    ssize_t ret = -1;
+    size_t total = 0;
+
+    for (int i=0; i < descr_count; i++) {
+        struct datfile_descriptor *d = &descr[i];
+        switch (d->type) {
+            case DATFILE_INT8:
+                ret = datfile_write_int8(writer, *(int_fast8_t*)(p + d->offset));
+                if (ret == -1) return -1;
+                else total += ret;
+                break;
+            case DATFILE_INT32:
+                ret = datfile_write_int32(writer, *(int_fast32_t*)(p + d->offset));
+                if (ret == -1) return -1;
+                else total += ret;
+                break;
+            case DATFILE_INT32_ARRAY: {
+                int_fast32_t *arr = (int_fast32_t*)(p + d->offset);
+                for (int idx=0; idx < d->count; idx++) {
+                    ret = datfile_write_int32(writer, arr[idx]);
+                    if (ret == -1) return -1;
+                    else total += ret;
+                }
+                break;
+            }
+            case DATFILE_FLOAT:
+                ret = datfile_write_float(writer, *(float*)(p + d->offset));
+                if (ret == -1) return -1;
+                else total += ret;
+                break;
+            case DATFILE_UINT32:
+                ret = datfile_write_uint32(writer, *(uint_fast32_t*)(p + d->offset));
+                if (ret == -1) return -1;
+                else total += ret;
+                break;
+            case DATFILE_STRING: {
+                struct string *sp = (struct string *)(p + d->offset);
+                ret = datfile_write_string(writer, *sp);
+                if (ret == -1) return -1;
+                else total += ret;
+                break;
+            }
+            case DATFILE_TABLE: {
+                void *row = p + d->offset;
+                for (int idx=0; idx < d->count; idx++) {
+                    ret = datfile_write_descriptor_table(writer, row, d->descr, d->descr_count);
+                    if (ret == -1) return -1;
+                    else total += ret;
+
+                    row += d->member_size;
+                }
+                break;
+            }
+            default:
+                assert(false);
+        }
+    }
+
+    return total;
+}
+
+static ssize_t datfile_read_descriptor_table(struct iostream *reader, void *p, struct datfile_descriptor *descr, size_t descr_count, struct arena *arena)
+{
+    ssize_t ret = -1;
+    size_t total = 0;
+    for (int i=0; i < descr_count; i++) {
+        struct datfile_descriptor *d = &descr[i];
+        switch (d->type) {
+        case DATFILE_INT8:
+            ret = datfile_read_int8(reader, (int_fast8_t*)(p + d->offset));
+            if (ret == -1) return -1;
+            else total += ret;
+            break;
+        case DATFILE_INT32:
+            ret = datfile_read_int32(reader, (int_fast32_t*)(p + d->offset));
+            if (ret == -1) return -1;
+            else total += ret;
+            break;
+        case DATFILE_INT32_ARRAY: {
+            int_fast32_t *arr = (int_fast32_t *)(p + d->offset);
+            for (int idx=0; idx < d->count; idx++) {
+                ret = datfile_read_int32(reader, &arr[idx]);
+                if (ret == -1) return -1;
+                else total += ret;
+            }
+            break;
+        }
+        case DATFILE_FLOAT:
+            ret = datfile_read_float(reader, (float*)(p + d->offset));
+            if (ret == -1) return -1;
+            else total += ret;
+            break;
+        case DATFILE_UINT32:
+            ret = datfile_read_uint32(reader, (uint_fast32_t*)(p + d->offset));
+            if (ret == -1) return -1;
+            else total += ret;
+            break;
+        case DATFILE_STRING: {
+            struct string *stringptr = (struct string *)(p + d->offset);
+            ret = datfile_read_string(reader, stringptr, arena);
+            if (ret == -1) return -1;
+            else total += ret;
+            break;
+        }
+        case DATFILE_TABLE: {
+            void *row = p + d->offset;
+            for (int idx=0; idx < d->count; idx++) {
+                ret = datfile_read_descriptor_table(reader, row, d->descr, d->descr_count, arena);
+                if (ret == -1) return -1;
+                else total += ret;
+
+                row += d->member_size;
+            }
+            break;
+        }
+        default:
+            assert(false);
+        }
+    }
+    return total;
+}
 
 ssize_t datfile_write_section_descriptors(struct iostream *writer, struct string section_name, void *data, size_t member_size, size_t member_count, struct datfile_descriptor *descr, size_t descr_count)
 {
@@ -93,50 +216,9 @@ ssize_t datfile_write_section_descriptors(struct iostream *writer, struct string
 
     for (int m=0; m < member_count; m++) {
         void *p = data + (m*member_size);
-
-        for (int i=0; i < descr_count; i++) {
-            struct datfile_descriptor *d = &descr[i];
-            switch (d->type) {
-                case DATFILE_INT8:
-                    ret = datfile_write_int8(writer, *(int_fast8_t*)(p + d->offset));
-                    if (ret == -1) return -1;
-                    else total += ret;
-                    break;
-                case DATFILE_INT32:
-                    ret = datfile_write_int32(writer, *(int_fast32_t*)(p + d->offset));
-                    if (ret == -1) return -1;
-                    else total += ret;
-                    break;
-                case DATFILE_INT32_ARRAY: {
-                    int_fast32_t *arr = (int_fast32_t*)(p + d->offset);
-                    for (int i=0; i < d->count; i++) {
-                        ret = datfile_write_int32(writer, arr[i]);
-                        if (ret == -1) return -1;
-                        else total += ret;
-                    }
-                    break;
-                }
-                case DATFILE_FLOAT:
-                    ret = datfile_write_float(writer, *(float*)(p + d->offset));
-                    if (ret == -1) return -1;
-                    else total += ret;
-                    break;
-                case DATFILE_UINT32:
-                    ret = datfile_write_uint32(writer, *(uint_fast32_t*)(p + d->offset));
-                    if (ret == -1) return -1;
-                    else total += ret;
-                    break;
-                case DATFILE_STRING: {
-                    struct string *sp = (struct string *)(p + d->offset);
-                    ret = datfile_write_string(writer, *sp);
-                    if (ret == -1) return -1;
-                    else total += ret;
-                    break;
-                }
-                default:
-                    assert(false);
-            }
-        }
+        ret = datfile_write_descriptor_table(writer, p, descr, descr_count);
+        if (ret == -1) return -1;
+        else total += ret;
     }
 
     return total;
@@ -149,50 +231,9 @@ ssize_t datfile_read_section_descriptors(struct iostream *reader, struct datfile
     *dest = arena_alloc(arena, section_head.member_size, section_head.member_count);
     for (int m=0; m < section_head.member_count; m++) {
         void *p = *dest + (m*section_head.member_size);
-
-        for (int i=0; i < descr_count; i++) {
-            struct datfile_descriptor *d = &descr[i];
-            switch (d->type) {
-                case DATFILE_INT8:
-                    ret = datfile_read_int8(reader, (int_fast8_t*)(p + d->offset));
-                    if (ret == -1) return -1;
-                    else total += ret;
-                    break;
-                case DATFILE_INT32:
-                    ret = datfile_read_int32(reader, (int_fast32_t*)(p + d->offset));
-                    if (ret == -1) return -1;
-                    else total += ret;
-                    break;
-                case DATFILE_INT32_ARRAY: {
-                    int_fast32_t *arr = (int_fast32_t *)(p + d->offset);
-                    for (int i=0; i < d->count; i++) {
-                        ret = datfile_read_int32(reader, &arr[i]);
-                        if (ret == -1) return -1;
-                        else total += ret;
-                    }
-                    break;
-                }
-                case DATFILE_FLOAT:
-                    ret = datfile_read_float(reader, (float*)(p + d->offset));
-                    if (ret == -1) return -1;
-                    else total += ret;
-                    break;
-                case DATFILE_UINT32:
-                    ret = datfile_read_uint32(reader, (uint_fast32_t*)(p + d->offset));
-                    if (ret == -1) return -1;
-                    else total += ret;
-                    break;
-                case DATFILE_STRING: {
-                    struct string *sp = (struct string *)(p + d->offset);
-                    ret = datfile_read_string(reader, sp, arena);
-                    if (ret == -1) return -1;
-                    else total += ret;
-                    break;
-                }
-                default:
-                    assert(false);
-            }
-        }
+        ret = datfile_read_descriptor_table(reader, p, descr, descr_count, arena);
+        if (ret == -1) return -1;
+        else total += ret;
     }
 
     return total;

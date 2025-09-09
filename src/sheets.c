@@ -1296,7 +1296,6 @@ bool sheets_save_datfile(struct sheets *sheets, struct string datfile_path)
             .descr = Aetheryte_descr,
             .descr_count = countof(Aetheryte_descr),
         },
-    /*
         {
             .name = struct_string("SpecialShop"),
             .rows = sheets->SpecialShop.rows,
@@ -1313,7 +1312,6 @@ bool sheets_save_datfile(struct sheets *sheets, struct string datfile_path)
             .descr = FateShop_descr,
             .descr_count = countof(FateShop_descr),
         },
-    */
     };
 
     for (int i=0; i < countof(sections); i++) {
@@ -1433,22 +1431,22 @@ bool sheets_load_datfile(struct sheets *sheets, struct string datfile_path, stru
             .descr = Aetheryte_descr,
             .descr_count = countof(Aetheryte_descr),
         },
-        // {
-        //     .name = struct_string("SpecialShop"),
-        //     .dest = (void**)&sheets->SpecialShop.rows,
-        //     .member_size = sizeof(struct SpecialShop),
-        //     .count = &sheets->SpecialShop.count,
-        //     .descr = SpecialShop_descr,
-        //     .descr_count = countof(SpecialShop_descr),
-        // },
-        // {
-        //     .name = struct_string("FateShop"),
-        //     .dest = (void**)&sheets->FateShop.rows,
-        //     .member_size = sizeof(struct FateShop),
-        //     .count = &sheets->FateShop.count,
-        //     .descr = FateShop_descr,
-        //     .descr_count = countof(FateShop_descr),
-        // },
+        {
+            .name = struct_string("SpecialShop"),
+            .dest = (void**)&sheets->SpecialShop.rows,
+            .member_size = sizeof(struct SpecialShop),
+            .count = &sheets->SpecialShop.count,
+            .descr = SpecialShop_descr,
+            .descr_count = countof(SpecialShop_descr),
+        },
+        {
+            .name = struct_string("FateShop"),
+            .dest = (void**)&sheets->FateShop.rows,
+            .member_size = sizeof(struct FateShop),
+            .count = &sheets->FateShop.count,
+            .descr = FateShop_descr,
+            .descr_count = countof(FateShop_descr),
+        },
     };
 
     int valid_section_count = 0;
