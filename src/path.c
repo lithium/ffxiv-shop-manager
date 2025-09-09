@@ -4,7 +4,9 @@
 
 struct string path_join(struct string dirname, struct string filename, struct arena *scratch)
 {
-    if (dirname.data[dirname.length-1] == '/') {
+    char separator = '/';
+
+    if (dirname.data[dirname.length-1] == separator) {
         dirname.length--;
     }
 
@@ -15,7 +17,7 @@ struct string path_join(struct string dirname, struct string filename, struct ar
     };
     memcpy(ret.data, dirname.data, dirname.length);
 
-    ret.data[dirname.length] = '/';
+    ret.data[dirname.length] = separator;
     memcpy(ret.data + dirname.length + 1, filename.data, filename.length);
     ret.data[ret.length] = 0; // null terminate
     return ret;

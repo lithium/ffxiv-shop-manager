@@ -660,6 +660,7 @@ static unsigned find_header_fields(struct string *headers, size_t field_count, s
 
 
 
+
 struct load_sheet_params {
     struct sheets *sheets;
     struct string csv_directory_path;
@@ -1088,50 +1089,110 @@ static bool extract_indices(struct string header, struct string prefix, signed *
 }
 
 
+
+static struct datfile_descriptor ExVersion_descr[] = {
+    {DATFILE_INT32, offsetof(struct ExVersion, id)},
+    {DATFILE_STRING, offsetof(struct ExVersion, name)},
+};
+static struct datfile_descriptor ItemUICategory_descr[] = {
+    {DATFILE_INT32, offsetof(struct ItemUICategory, id)},
+    {DATFILE_STRING, offsetof(struct ItemUICategory, name)},
+    {DATFILE_STRING, offsetof(struct ItemUICategory, icon)},
+    {DATFILE_INT8, offsetof(struct ItemUICategory, orderMinor)},
+    {DATFILE_INT8, offsetof(struct ItemUICategory, orderMajor)},
+};
+static struct datfile_descriptor ItemSearchCategory_descr[] = {
+    {DATFILE_INT32, offsetof(struct ItemSearchCategory, id)},
+    {DATFILE_STRING, offsetof(struct ItemSearchCategory, name)},
+    {DATFILE_STRING, offsetof(struct ItemSearchCategory, icon)},
+    {DATFILE_INT8, offsetof(struct ItemSearchCategory, order)},
+    {DATFILE_INT8, offsetof(struct ItemSearchCategory, category)},
+};
+static struct datfile_descriptor Item_descr[] = {
+    {DATFILE_INT32, offsetof(struct Item, id)},
+    {DATFILE_STRING, offsetof(struct Item, name)},
+    {DATFILE_STRING, offsetof(struct Item, namePlural)},
+    {DATFILE_STRING, offsetof(struct Item, description)},
+    {DATFILE_STRING, offsetof(struct Item, icon)},
+    {DATFILE_INT32, offsetof(struct Item, uiCategoryId)},
+    {DATFILE_INT32, offsetof(struct Item, searchCategoryId)},
+    {DATFILE_UINT32, offsetof(struct Item, priceMid)},
+    {DATFILE_UINT32, offsetof(struct Item, priceLow)},
+    {DATFILE_INT8, offsetof(struct Item, unique)},
+    {DATFILE_INT8, offsetof(struct Item, untradeable)},
+    {DATFILE_INT8, offsetof(struct Item, indisposable)},
+};
+// static struct datfile_descriptor ENpc_descr[] = {
+//     {DATFILE_INT32, offsetof(struct ENpc, id)},
+//     {DATFILE_STRING, offsetof(struct ENpc, name)},
+//     {DATFILE_STRING, offsetof(struct ENpc, title)},
+//     {DATFILE_INT32_ARRAY, offsetof(struct ENpc, enpcData), 32},
+// };
+
 bool sheets_save_datfile(struct sheets *sheets, struct string datfile_path)
 {
     struct iostream_sdl iosdl = {0};
     struct iostream *ios = iostream_sdl_from_file(&iosdl, datfile_path.data, "w");
 
-    ssize_t ret = -1;
-    ret = datfile_write_header(ios, DATFILE_VERSION, DATFILE_IDENTIFIER);
-    if (ret == -1) goto error;
-    ret = datfile_write_section(ios, struct_string("ExVersion"), sheets->ExVersion.rows, sizeof(struct ExVersion), sheets->ExVersion.count);
-    if (ret == -1) goto error;
-    ret = datfile_write_section(ios, struct_string("ItemUICategory"), sheets->ItemUICategory.rows, sizeof(struct ItemUICategory), sheets->ItemUICategory.count);
-    if (ret == -1) goto error;
-    ret = datfile_write_section(ios, struct_string("ItemSearchCategory"), sheets->ItemSearchCategory.rows, sizeof(struct ItemSearchCategory), sheets->ItemSearchCategory.count);
-    if (ret == -1) goto error;
-    ret = datfile_write_section(ios, struct_string("Item"), sheets->Item.rows, sizeof(struct Item), sheets->Item.count);
-    if (ret == -1) goto error;
-    ret = datfile_write_section(ios, struct_string("ENpc"), sheets->ENpc.rows, sizeof(struct ENpc), sheets->ENpc.count);
-    if (ret == -1) goto error;
-    ret = datfile_write_section(ios, struct_string("Level"), sheets->Level.rows, sizeof(struct Level), sheets->Level.count);
-    if (ret == -1) goto error;
-    ret = datfile_write_section(ios, struct_string("PlaceName"), sheets->PlaceName.rows, sizeof(struct PlaceName), sheets->PlaceName.count);
-    if (ret == -1) goto error;
-    ret = datfile_write_section(ios, struct_string("Map"), sheets->Map.rows, sizeof(struct Map), sheets->Map.count);
-    if (ret == -1) goto error;
-    ret = datfile_write_section(ios, struct_string("TerritoryType"), sheets->TerritoryType.rows, sizeof(struct TerritoryType), sheets->TerritoryType.count);
-    if (ret == -1) goto error;
-    ret = datfile_write_section(ios, struct_string("SpecialShop"), sheets->SpecialShop.rows, sizeof(struct SpecialShop), sheets->SpecialShop.count);
-    if (ret == -1) goto error;
-    ret = datfile_write_section(ios, struct_string("FateShop"), sheets->FateShop.rows, sizeof(struct FateShop), sheets->FateShop.count);
-    if (ret == -1) goto error;
-    ret = datfile_write_section(ios, struct_string("Aetheryte"), sheets->Aetheryte.rows, sizeof(struct Aetheryte), sheets->Aetheryte.count);
-    if (ret == -1) goto error;
-    ret = datfile_write_section(ios, struct_string("CustomTalk"), sheets->CustomTalk.rows, sizeof(struct CustomTalk), sheets->CustomTalk.count);
-    if (ret == -1) goto error;
+    ssize_t ret = datfile_write_header(ios, DATFILE_VERSION, DATFILE_IDENTIFIER);
+    if (ret == -1) {
+        iostream_close(ios);
+        return false;
+    }
 
-    datfile_write_footer(ios);
-    // fallthrough
-success:
+    struct datfile_save_section_descr {
+        struct string name;
+        void *rows;
+        size_t member_size;
+        size_t count;
+        struct datfile_descriptor *descr;
+        size_t descr_count;
+    } sections[] = {
+        {
+            .name = struct_string("ExVersion"),
+            .rows = sheets->ExVersion.rows,
+            .member_size = sizeof(struct ExVersion),
+            .count = sheets->ExVersion.count,
+            .descr = ExVersion_descr,
+            .descr_count = countof(ExVersion_descr),
+        },
+        {
+            .name = struct_string("ItemUICategory"),
+            .rows = sheets->ItemUICategory.rows,
+            .member_size = sizeof(struct ItemUICategory),
+            .count = sheets->ItemUICategory.count,
+            .descr = ItemUICategory_descr,
+            .descr_count = countof(ItemUICategory_descr),
+        },
+        {
+            .name = struct_string("ItemSearchCategory"),
+            .rows = sheets->ItemSearchCategory.rows,
+            .member_size = sizeof(struct ItemSearchCategory),
+            .count = sheets->ItemSearchCategory.count,
+            .descr = ItemSearchCategory_descr,
+            .descr_count = countof(ItemSearchCategory_descr),
+        },
+        {
+            .name = struct_string("Item"),
+            .rows = sheets->Item.rows,
+            .member_size = sizeof(struct Item),
+            .count = sheets->Item.count,
+            .descr = Item_descr,
+            .descr_count = countof(Item_descr),
+        },
+    };
+
+    for (int i=0; i < countof(sections); i++) {
+        struct datfile_save_section_descr *d = &sections[i];
+        ret = datfile_write_section_descriptors(ios, d->name, d->rows, d->member_size, d->count, d->descr, d->descr_count);
+        if (ret == -1) {
+            iostream_close(ios);
+            return false;
+        }
+    }
+
     iostream_close(ios);
     return true;
-
-error:
-    iostream_close(ios);
-    return false;
 }
 
 
@@ -1146,27 +1207,59 @@ bool sheets_load_datfile(struct sheets *sheets, struct string datfile_path, stru
 
     struct datfile_header header = datfile_read_header(ios, &scratch);
     if (!header.valid || !string_equals(header.identifier, DATFILE_IDENTIFIER)) {
-        goto error;
+        iostream_close(ios);
+        return false;
     }
 
     struct {
         struct string name;
         void **dest;
+        size_t member_size;
         size_t *count;
+        struct datfile_descriptor *descr;
+        size_t descr_count;
     } sheet_refs[] = {
-        {.name = struct_string("ExVersion"), .dest = (void**)&sheets->ExVersion.rows, .count = &sheets->ExVersion.count},
-        {.name = struct_string("ItemUICategory"), .dest = (void**)&sheets->ItemUICategory.rows, .count = &sheets->ItemUICategory.count},
-        {.name = struct_string("ItemSearchCategory"), .dest = (void**)&sheets->ItemSearchCategory.rows, .count = &sheets->ItemSearchCategory.count},
-        {.name = struct_string("Item"), .dest = (void**)&sheets->Item.rows, .count = &sheets->Item.count},
-        {.name = struct_string("ENpc"), .dest = (void**)&sheets->ENpc.rows, .count = &sheets->ENpc.count},
-        {.name = struct_string("Level"), .dest = (void**)&sheets->Level.rows, .count = &sheets->Level.count},
-        {.name = struct_string("PlaceName"), .dest = (void**)&sheets->PlaceName.rows, .count = &sheets->PlaceName.count},
-        {.name = struct_string("Map"), .dest = (void**)&sheets->Map.rows, .count = &sheets->Map.count},
-        {.name = struct_string("TerritoryType"), .dest = (void**)&sheets->TerritoryType.rows, .count = &sheets->TerritoryType.count},
-        {.name = struct_string("SpecialShop"), .dest = (void**)&sheets->SpecialShop.rows, .count = &sheets->SpecialShop.count},
-        {.name = struct_string("FateShop"), .dest = (void**)&sheets->FateShop.rows, .count = &sheets->FateShop.count},
-        {.name = struct_string("Aetheryte"), .dest = (void**)&sheets->Aetheryte.rows, .count = &sheets->Aetheryte.count},
-        {.name = struct_string("CustomTalk"), .dest = (void**)&sheets->CustomTalk.rows, .count = &sheets->CustomTalk.count},
+        {
+            .name = struct_string("ExVersion"),
+            .dest = (void**)&sheets->ExVersion.rows,
+            .member_size = sizeof(struct ExVersion),
+            .count = &sheets->ExVersion.count,
+            .descr = ExVersion_descr,
+            .descr_count = countof(ExVersion_descr),
+        },
+        {
+            .name = struct_string("ItemUICategory"),
+            .dest = (void**)&sheets->ItemUICategory.rows,
+            .member_size = sizeof(struct ItemUICategory),
+            .count = &sheets->ItemUICategory.count,
+            .descr = ItemUICategory_descr,
+            .descr_count = countof(ItemUICategory_descr),
+        },
+        {
+            .name = struct_string("ItemSearchCategory"),
+            .dest = (void**)&sheets->ItemSearchCategory.rows,
+            .member_size = sizeof(struct ItemSearchCategory),
+            .count = &sheets->ItemSearchCategory.count,
+            .descr = ItemSearchCategory_descr,
+            .descr_count = countof(ItemSearchCategory_descr),
+        },
+        {
+            .name = struct_string("Item"),
+            .dest = (void**)&sheets->Item.rows,
+            .member_size = sizeof(struct Item),
+            .count = &sheets->Item.count,
+            .descr = Item_descr,
+            .descr_count = countof(Item_descr),
+        },
+        // {.name = struct_string("ENpc"), .dest = (void**)&sheets->ENpc.rows, .count = &sheets->ENpc.count},
+        // {.name = struct_string("Level"), .dest = (void**)&sheets->Level.rows, .count = &sheets->Level.count},
+        // {.name = struct_string("PlaceName"), .dest = (void**)&sheets->PlaceName.rows, .count = &sheets->PlaceName.count},
+        // {.name = struct_string("Map"), .dest = (void**)&sheets->Map.rows, .count = &sheets->Map.count},
+        // {.name = struct_string("TerritoryType"), .dest = (void**)&sheets->TerritoryType.rows, .count = &sheets->TerritoryType.count},
+        // {.name = struct_string("SpecialShop"), .dest = (void**)&sheets->SpecialShop.rows, .count = &sheets->SpecialShop.count},
+        // {.name = struct_string("FateShop"), .dest = (void**)&sheets->FateShop.rows, .count = &sheets->FateShop.count},
+        // {.name = struct_string("Aetheryte"), .dest = (void**)&sheets->Aetheryte.rows, .count = &sheets->Aetheryte.count},
+        // {.name = struct_string("CustomTalk"), .dest = (void**)&sheets->CustomTalk.rows, .count = &sheets->CustomTalk.count},
     };
 
     int valid_section_count = 0;
@@ -1176,26 +1269,24 @@ bool sheets_load_datfile(struct sheets *sheets, struct string datfile_path, stru
 
         for (int i = 0; i < countof(sheet_refs); i++) {
             if (string_equals(section_head.name, sheet_refs[i].name)) {
-                *(sheet_refs[i].dest) = arena_alloc(&sheets->arena, section_head.member_size, section_head.member_count);
+                // *(sheet_refs[i].dest) = arena_alloc(&sheets->arena, section_head.member_size, section_head.member_count);
                 *(sheet_refs[i].count) = section_head.member_count;
-                if (!datfile_read_section(ios, section_head, *(sheet_refs[i].dest))) {
-                    goto error;
+                ssize_t ret = datfile_read_section_descriptors(ios, section_head, sheet_refs[i].dest, sheet_refs[i].descr, sheet_refs[i].descr_count, &sheets->arena);
+                if (ret != -1) {
+                    valid_section_count++;
+                } else {
+                    break;
                 }
-                valid_section_count++;
-                break;
             }
         }
     }
 
-    if (valid_section_count < countof(sheet_refs)) {
-        goto error;
+    bool result = false;
+    if (valid_section_count == countof(sheet_refs)) {
+        result = true;
     }
-    // fallthrough
-success:
+
     iostream_close(ios);
-    return true;
-error:
-    iostream_close(ios);
-    return false;
+    return result;
 }
 

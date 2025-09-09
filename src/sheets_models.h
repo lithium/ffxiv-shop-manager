@@ -35,8 +35,8 @@ struct Item {
     struct string icon;
     int_fast32_t uiCategoryId;
     int_fast32_t searchCategoryId;
-    unsigned priceMid;
-    unsigned priceLow;
+    uint_fast32_t priceMid;
+    uint_fast32_t priceLow;
     bool unique;
     bool untradeable;
     bool indisposable;
@@ -87,7 +87,7 @@ struct SpecialShopInventory {
     int_fast32_t itemIds[2];           //Item{Receive}
     uint_fast32_t itemCounts[2];	   //Count{Receive}
     int_fast32_t currencyItemIds[3];   //Item{Cost}
-    uint_fast32_t currencyCounts[3];   //Count{Cost}
+    int_fast32_t currencyCounts[3];   //Count{Cost}
     int_fast32_t questId;			   //Quest{Item}
     int_fast32_t achievementId;	       //AchievementUnlock
 };
@@ -161,7 +161,7 @@ struct NpcDetails {
 struct ShopDetails {
     struct SpecialShop *specialShop;
     struct ENpc **npcs;
-    unsigned inventory_count;
+    size_t inventory_count;
     struct Item **currencies;
 };
 

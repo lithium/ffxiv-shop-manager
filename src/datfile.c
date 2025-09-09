@@ -1,4 +1,5 @@
 #include "datfile.h"
+#include <assert.h>
 
 static struct string FILE_COOKIE = struct_string("DATFILE1");
 static struct string SECTION_COOKIE = struct_string("SECTION");
@@ -69,6 +70,106 @@ ssize_t datfile_write_section(struct iostream *writer, struct string section_nam
 
     return total;
 }
+
+
+ssize_t datfile_write_section_descriptors(struct iostream *writer, struct string section_name, void *data, size_t member_size, size_t member_count, struct datfile_descriptor *descr, size_t descr_count)
+{
+    ssize_t total = 0;
+    ssize_t ret = datfile_write_string(writer, SECTION_COOKIE);
+    if (ret == -1) return -1;
+    else total += ret;
+
+    ret = datfile_write_string(writer, section_name);
+    if (ret == -1) return -1;
+    else total += ret;
+
+    ret = datfile_write_size(writer, member_size);
+    if (ret == -1) return -1;
+    else total += ret;
+
+    ret = datfile_write_size(writer, member_count);
+    if (ret == -1) return -1;
+    else total += ret;
+
+    for (int m=0; m < member_count; m++) {
+        void *p = data + (m*member_size);
+
+        for (int i=0; i < descr_count; i++) {
+            struct datfile_descriptor *d = &descr[i];
+            switch (d->type) {
+                case DATFILE_INT8:
+                    ret = datfile_write_int8(writer, *(int_fast8_t*)(p + d->offset));
+                    if (ret == -1) return -1;
+                    else total += ret;
+                    break;
+                case DATFILE_INT32:
+                    ret = datfile_write_int32(writer, *(int_fast32_t*)(p + d->offset));
+                    if (ret == -1) return -1;
+                    else total += ret;
+                    break;
+                case DATFILE_UINT32:
+                    ret = datfile_write_uint32(writer, *(uint_fast32_t*)(p + d->offset));
+                    if (ret == -1) return -1;
+                    else total += ret;
+                    break;
+                case DATFILE_STRING: {
+                    struct string *sp = (struct string *)(p + d->offset);
+                    ret = datfile_write_string(writer, *sp);
+                    if (ret == -1) return -1;
+                    else total += ret;
+                    break;
+                }
+                default:
+                    assert(false);
+            }
+        }
+    }
+
+    return total;
+}
+ssize_t datfile_read_section_descriptors(struct iostream *reader, struct datfile_section_header section_head, void **dest, struct datfile_descriptor *descr, size_t descr_count, struct arena *arena)
+{
+    ssize_t ret = -1;
+    size_t total = 0;
+
+    *dest = arena_alloc(arena, section_head.member_size, section_head.member_count);
+    for (int m=0; m < section_head.member_count; m++) {
+        void *p = *dest + (m*section_head.member_size);
+
+        for (int i=0; i < descr_count; i++) {
+            struct datfile_descriptor *d = &descr[i];
+            switch (d->type) {
+                case DATFILE_INT8:
+                    ret = datfile_read_int8(reader, (int_fast8_t*)(p + d->offset));
+                    if (ret == -1) return -1;
+                    else total += ret;
+                    break;
+                case DATFILE_INT32:
+                    ret = datfile_read_int32(reader, (int_fast32_t*)(p + d->offset));
+                    if (ret == -1) return -1;
+                    else total += ret;
+                    break;
+                case DATFILE_UINT32:
+                    ret = datfile_read_uint32(reader, (uint_fast32_t*)(p + d->offset));
+                    if (ret == -1) return -1;
+                    else total += ret;
+                    break;
+                case DATFILE_STRING: {
+                    struct string *sp = (struct string *)(p + d->offset);
+                    ret = datfile_read_string(reader, sp, arena);
+                    if (ret == -1) return -1;
+                    else total += ret;
+                    break;
+                }
+                default:
+                    assert(false);
+            }
+        }
+    }
+
+    return total;
+}
+
 ssize_t datfile_write_footer(struct iostream *writer)
 {
     return datfile_write_section(writer, FOOTER_COOKIE, NULL, 0, 0);
@@ -143,16 +244,51 @@ ssize_t datfile_read_string(struct iostream *reader, struct string *s, struct ar
 
 ssize_t datfile_write_size(struct iostream *writer, size_t size)
 {
-    // file is big endian
-    uint32_t be = htobe32(size);
-    return iostream_write(writer, &be, sizeof(uint32_t));
+    return datfile_write_uint32(writer, size);
 }
 ssize_t datfile_read_size(struct iostream *reader, size_t *out)
 {
-    // file is big endian
-    uint32_t be = 0;
-    ssize_t ret = iostream_read(reader, &be, sizeof(uint32_t));
+    uint_fast32_t v = 0;
+    int ret = datfile_read_uint32(reader, &v);
+    *out = v;
+    return ret;
+}
+
+
+
+ssize_t datfile_write_uint32(struct iostream *writer, uint_fast32_t v)
+{
+    uint_fast32_t be = htobe32(v);
+    return iostream_write(writer, &be, sizeof(uint_fast32_t));
+}
+ssize_t datfile_read_uint32(struct iostream *reader, uint_fast32_t *out)
+{
+    uint_fast32_t be = 0;
+    ssize_t ret = iostream_read(reader, &be, sizeof(uint_fast32_t));
     if (ret == -1) return -1;
     *out = be32toh(be);
     return ret;
+}
+
+ssize_t datfile_write_int32(struct iostream *writer, int_fast32_t v)
+{
+    int_fast32_t be = htobe32(v);
+    return iostream_write(writer, &be, sizeof(int_fast32_t));
+}
+ssize_t datfile_read_int32(struct iostream *reader, int_fast32_t *out)
+{
+    int_fast32_t be = 0;
+    ssize_t ret = iostream_read(reader, &be, sizeof(int_fast32_t));
+    if (ret == -1) return -1;
+    *out = be32toh(be);
+    return ret;
+}
+
+ssize_t datfile_write_int8(struct iostream *writer, int_fast8_t v)
+{
+    return iostream_write(writer, &v, sizeof(int_fast8_t));
+}
+ssize_t datfile_read_int8(struct iostream *reader, int_fast8_t *out)
+{
+    return iostream_read(reader, out, sizeof(int_fast8_t));
 }
