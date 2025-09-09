@@ -990,6 +990,20 @@ bool sheets_build_from_csvs(struct sheets *sheets, struct string csv_directory_p
         .scratch = scratch,
     });
 
+    // Aetheryte
+    sheets->Aetheryte.rows = (struct Aetheryte *)array_create(sizeof(struct Aetheryte), 0x100, perm_allocator);
+    load_sheet((struct load_sheet_params){
+        .sheets = sheets,
+        .csv_directory_path = csv_directory_path,
+        .sheet_name = struct_string("Aetheryte.csv"),
+        .field_count = countof(fields_Aetheryte),
+        .fields = fields_Aetheryte,
+        .row_fn = sheet_row_Aetheryte,
+        .collectionArray = sheets->Aetheryte.rows,
+        .collectionCount = &sheets->Aetheryte.count,
+        .scratch = scratch,
+    });
+
     // SpecialShop
     sheets->SpecialShop.rows = (struct SpecialShop *)array_create(sizeof(struct SpecialShop), 0x800, perm_allocator);
     load_sheet((struct load_sheet_params){
@@ -1015,20 +1029,6 @@ bool sheets_build_from_csvs(struct sheets *sheets, struct string csv_directory_p
         .row_fn = sheet_row_FateShop,
         .collectionArray = sheets->FateShop.rows,
         .collectionCount = &sheets->FateShop.count,
-        .scratch = scratch,
-    });
-
-    // Aetheryte
-    sheets->Aetheryte.rows = (struct Aetheryte *)array_create(sizeof(struct Aetheryte), 0x100, perm_allocator);
-    load_sheet((struct load_sheet_params){
-        .sheets = sheets,
-        .csv_directory_path = csv_directory_path,
-        .sheet_name = struct_string("Aetheryte.csv"),
-        .field_count = countof(fields_Aetheryte),
-        .fields = fields_Aetheryte,
-        .row_fn = sheet_row_Aetheryte,
-        .collectionArray = sheets->Aetheryte.rows,
-        .collectionCount = &sheets->Aetheryte.count,
         .scratch = scratch,
     });
 
@@ -1157,6 +1157,45 @@ static struct datfile_descriptor TerritoryType_descr[] = {
     {DATFILE_INT32, offsetof(struct TerritoryType, placeNameZoneId)},
     {DATFILE_INT32, offsetof(struct TerritoryType, exVersionId)},
 };
+static struct datfile_descriptor Aetheryte_descr[] = {
+    {DATFILE_INT32, offsetof(struct Aetheryte, id)},
+    {DATFILE_INT32, offsetof(struct Aetheryte, placeNameId)},
+    {DATFILE_INT32, offsetof(struct Aetheryte, aethernetPlaceNameId)},
+    {DATFILE_INT32, offsetof(struct Aetheryte, territoryTypeId)},
+    {DATFILE_INT8, offsetof(struct Aetheryte, isAetheryte)},
+    {DATFILE_INT32, offsetof(struct Aetheryte, aethernetGroup)},
+    {DATFILE_INT32, offsetof(struct Aetheryte, mapId)},
+    {DATFILE_INT32, offsetof(struct Aetheryte, aetherstreamX)},
+    {DATFILE_INT32, offsetof(struct Aetheryte, aetherstreamY)},
+    {DATFILE_INT32, offsetof(struct Aetheryte, order)},
+    {DATFILE_INT32_ARRAY, offsetof(struct Aetheryte, levelId), .count=4},
+};
+
+static struct datfile_descriptor SpecialShopInventory_descr[] = {
+    {DATFILE_INT32_ARRAY, offsetof(struct SpecialShopInventory, itemIds), 2},
+    {DATFILE_INT32_ARRAY, offsetof(struct SpecialShopInventory, itemCounts), 2},
+    {DATFILE_INT32_ARRAY, offsetof(struct SpecialShopInventory, currencyItemIds), 3},
+    {DATFILE_INT32_ARRAY, offsetof(struct SpecialShopInventory, currencyCounts), 3},
+    {DATFILE_INT32, offsetof(struct SpecialShopInventory, questId)},
+    {DATFILE_INT32, offsetof(struct SpecialShopInventory, achievementId)},
+};
+static struct datfile_descriptor SpecialShop_descr[] = {
+    {.type=DATFILE_INT32, .offset=offsetof(struct SpecialShop, id)},
+    {.type=DATFILE_STRING, .offset=offsetof(struct SpecialShop, name)},
+    {.type=DATFILE_INT32, .offset=offsetof(struct SpecialShop, unlockQuestId)},
+    {
+        .type=DATFILE_TABLE,
+        .offset=offsetof(struct SpecialShop, inventory),
+        .count=60,
+        .descr=SpecialShopInventory_descr,
+        .descr_count=countof(SpecialShopInventory_descr),
+        .member_size=sizeof(struct SpecialShopInventory)
+    },
+};
+static struct datfile_descriptor FateShop_descr[] = {
+    {DATFILE_INT32, offsetof(struct FateShop, id)},
+    {DATFILE_INT32_ARRAY, offsetof(struct FateShop, specialShopIds), .count=3},
+};
 
 bool sheets_save_datfile(struct sheets *sheets, struct string datfile_path)
 {
@@ -1209,6 +1248,72 @@ bool sheets_save_datfile(struct sheets *sheets, struct string datfile_path)
             .descr = Item_descr,
             .descr_count = countof(Item_descr),
         },
+        {
+            .name = struct_string("ENpc"),
+            .rows = sheets->ENpc.rows,
+            .member_size = sizeof(struct ENpc),
+            .count = sheets->ENpc.count,
+            .descr = ENpc_descr,
+            .descr_count = countof(ENpc_descr),
+        },
+        {
+            .name = struct_string("Level"),
+            .rows = sheets->Level.rows,
+            .member_size = sizeof(struct Level),
+            .count = sheets->Level.count,
+            .descr = Level_descr,
+            .descr_count = countof(Level_descr),
+        },
+        {
+            .name = struct_string("PlaceName"),
+            .rows = sheets->PlaceName.rows,
+            .member_size = sizeof(struct PlaceName),
+            .count = sheets->PlaceName.count,
+            .descr = PlaceName_descr,
+            .descr_count = countof(PlaceName_descr),
+        },
+        {
+            .name = struct_string("Map"),
+            .rows = sheets->Map.rows,
+            .member_size = sizeof(struct Map),
+            .count = sheets->Map.count,
+            .descr = Map_descr,
+            .descr_count = countof(Map_descr),
+        },
+        {
+            .name = struct_string("TerritoryType"),
+            .rows = sheets->TerritoryType.rows,
+            .member_size = sizeof(struct TerritoryType),
+            .count = sheets->TerritoryType.count,
+            .descr = TerritoryType_descr,
+            .descr_count = countof(TerritoryType_descr),
+        },
+        {
+            .name = struct_string("Aetheryte"),
+            .rows = sheets->Aetheryte.rows,
+            .member_size = sizeof(struct Aetheryte),
+            .count = sheets->Aetheryte.count,
+            .descr = Aetheryte_descr,
+            .descr_count = countof(Aetheryte_descr),
+        },
+    /*
+        {
+            .name = struct_string("SpecialShop"),
+            .rows = sheets->SpecialShop.rows,
+            .member_size = sizeof(struct SpecialShop),
+            .count = sheets->SpecialShop.count,
+            .descr = SpecialShop_descr,
+            .descr_count = countof(SpecialShop_descr),
+        },
+        {
+            .name = struct_string("FateShop"),
+            .rows = sheets->FateShop.rows,
+            .member_size = sizeof(struct FateShop),
+            .count = sheets->FateShop.count,
+            .descr = FateShop_descr,
+            .descr_count = countof(FateShop_descr),
+        },
+    */
     };
 
     for (int i=0; i < countof(sections); i++) {
@@ -1280,15 +1385,70 @@ bool sheets_load_datfile(struct sheets *sheets, struct string datfile_path, stru
             .descr = Item_descr,
             .descr_count = countof(Item_descr),
         },
-        // {.name = struct_string("ENpc"), .dest = (void**)&sheets->ENpc.rows, .count = &sheets->ENpc.count},
-        // {.name = struct_string("Level"), .dest = (void**)&sheets->Level.rows, .count = &sheets->Level.count},
-        // {.name = struct_string("PlaceName"), .dest = (void**)&sheets->PlaceName.rows, .count = &sheets->PlaceName.count},
-        // {.name = struct_string("Map"), .dest = (void**)&sheets->Map.rows, .count = &sheets->Map.count},
-        // {.name = struct_string("TerritoryType"), .dest = (void**)&sheets->TerritoryType.rows, .count = &sheets->TerritoryType.count},
-        // {.name = struct_string("SpecialShop"), .dest = (void**)&sheets->SpecialShop.rows, .count = &sheets->SpecialShop.count},
-        // {.name = struct_string("FateShop"), .dest = (void**)&sheets->FateShop.rows, .count = &sheets->FateShop.count},
-        // {.name = struct_string("Aetheryte"), .dest = (void**)&sheets->Aetheryte.rows, .count = &sheets->Aetheryte.count},
-        // {.name = struct_string("CustomTalk"), .dest = (void**)&sheets->CustomTalk.rows, .count = &sheets->CustomTalk.count},
+        {
+            .name = struct_string("ENpc"),
+            .dest = (void**)&sheets->ENpc.rows,
+            .member_size = sizeof(struct ENpc),
+            .count = &sheets->ENpc.count,
+            .descr = ENpc_descr,
+            .descr_count = countof(ENpc_descr),
+        },
+        {
+            .name = struct_string("Level"),
+            .dest = (void**)&sheets->Level.rows,
+            .member_size = sizeof(struct Level),
+            .count = &sheets->Level.count,
+            .descr = Level_descr,
+            .descr_count = countof(Level_descr),
+        },
+        {
+            .name = struct_string("PlaceName"),
+            .dest = (void**)&sheets->PlaceName.rows,
+            .member_size = sizeof(struct PlaceName),
+            .count = &sheets->PlaceName.count,
+            .descr = PlaceName_descr,
+            .descr_count = countof(PlaceName_descr),
+        },
+        {
+            .name = struct_string("Map"),
+            .dest = (void**)&sheets->Map.rows,
+            .member_size = sizeof(struct Map),
+            .count = &sheets->Map.count,
+            .descr = Map_descr,
+            .descr_count = countof(Map_descr),
+        },
+        {
+            .name = struct_string("TerritoryType"),
+            .dest = (void**)&sheets->TerritoryType.rows,
+            .member_size = sizeof(struct TerritoryType),
+            .count = &sheets->TerritoryType.count,
+            .descr = TerritoryType_descr,
+            .descr_count = countof(TerritoryType_descr),
+        },
+        {
+            .name = struct_string("Aetheryte"),
+            .dest = (void**)&sheets->Aetheryte.rows,
+            .member_size = sizeof(struct Aetheryte),
+            .count = &sheets->Aetheryte.count,
+            .descr = Aetheryte_descr,
+            .descr_count = countof(Aetheryte_descr),
+        },
+        // {
+        //     .name = struct_string("SpecialShop"),
+        //     .dest = (void**)&sheets->SpecialShop.rows,
+        //     .member_size = sizeof(struct SpecialShop),
+        //     .count = &sheets->SpecialShop.count,
+        //     .descr = SpecialShop_descr,
+        //     .descr_count = countof(SpecialShop_descr),
+        // },
+        // {
+        //     .name = struct_string("FateShop"),
+        //     .dest = (void**)&sheets->FateShop.rows,
+        //     .member_size = sizeof(struct FateShop),
+        //     .count = &sheets->FateShop.count,
+        //     .descr = FateShop_descr,
+        //     .descr_count = countof(FateShop_descr),
+        // },
     };
 
     int valid_section_count = 0;

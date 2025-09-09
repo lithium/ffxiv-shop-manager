@@ -29,12 +29,17 @@ enum datfile_descriptor_type {
     DATFILE_INT8,
     DATFILE_INT32_ARRAY,
     DATFILE_FLOAT,
+    DATFILE_TABLE
 };
 
+struct datfile_descriptor;
 struct datfile_descriptor {
     enum datfile_descriptor_type type;
     size_t offset;
-    size_t count;
+    size_t count;					   // used for ARRAY and TABLE
+    struct datfile_descriptor *descr;  // used for TABLE
+    size_t descr_count;
+    size_t member_size;				   // used for TABLE
 };
 
 ssize_t datfile_write_header(struct iostream *writer, struct string version, struct string identifier);

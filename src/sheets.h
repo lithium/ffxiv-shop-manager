@@ -67,6 +67,12 @@ struct sheets {
     } TerritoryType;
 
     struct {
+        struct Aetheryte *rows;
+        size_t count;
+        struct hashmap byId;
+    } Aetheryte;
+
+    struct {
         struct SpecialShop *rows;
         size_t count;
         struct hashmap byId;
@@ -77,12 +83,6 @@ struct sheets {
         size_t count;
         struct hashmap byId;
     } FateShop;
-
-    struct {
-        struct Aetheryte *rows;
-        size_t count;
-        struct hashmap byId;
-    } Aetheryte;
 
     struct {
         struct CustomTalk *rows;

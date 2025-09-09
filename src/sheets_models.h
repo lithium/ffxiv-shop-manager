@@ -81,36 +81,6 @@ struct TerritoryType {
     int_fast32_t exVersionId;
 };
 
-
-
-struct SpecialShopInventory {
-    int_fast32_t itemIds[2];           //Item{Receive}
-    uint_fast32_t itemCounts[2];	   //Count{Receive}
-    int_fast32_t currencyItemIds[3];   //Item{Cost}
-    int_fast32_t currencyCounts[3];   //Count{Cost}
-    int_fast32_t questId;			   //Quest{Item}
-    int_fast32_t achievementId;	       //AchievementUnlock
-};
-
-struct SpecialShop {
-    int_fast32_t id;
-    struct string name;
-    int_fast32_t unlockQuestId; 	   //Quest{Unlock}
-    struct SpecialShopInventory inventory[60];
-};
-
-struct FateShop {
-    int_fast32_t id;
-    int_fast32_t specialShopIds[3];
-};
-
-struct CustomTalk {
-    int_fast32_t id;
-    struct string scriptInstruction[30];
-    int_fast32_t scriptArg[30];
-};
-
-
 struct Aetheryte {
     int_fast32_t id;
     int_fast32_t placeNameId;
@@ -125,6 +95,35 @@ struct Aetheryte {
     int_fast32_t levelId[4];
 };
 
+struct SpecialShopInventory {
+    int_fast32_t itemIds[2];           //Item{Receive}
+    int_fast32_t itemCounts[2];	   //Count{Receive}
+    int_fast32_t currencyItemIds[3];   //Item{Cost}
+    int_fast32_t currencyCounts[3];   //Count{Cost}
+    int_fast32_t questId;			   //Quest{Item}
+    int_fast32_t achievementId;	       //AchievementUnlock
+};
+struct SpecialShop {
+    int_fast32_t id;
+    struct string name;
+    int_fast32_t unlockQuestId; 	   //Quest{Unlock}
+    struct SpecialShopInventory inventory[60];
+};
+
+struct FateShop {
+    int_fast32_t id;
+    int_fast32_t specialShopIds[3];
+};
+
+
+
+
+
+struct CustomTalk {
+    int_fast32_t id;
+    struct string scriptInstruction[30];
+    int_fast32_t scriptArg[30];
+};
 
 struct GilShopItem {
     int_fast32_t id;  // decimal where whole number part matches GilShop.id
