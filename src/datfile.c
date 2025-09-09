@@ -107,6 +107,20 @@ ssize_t datfile_write_section_descriptors(struct iostream *writer, struct string
                     if (ret == -1) return -1;
                     else total += ret;
                     break;
+                case DATFILE_INT32_ARRAY: {
+                    int_fast32_t *arr = (int_fast32_t*)(p + d->offset);
+                    for (int i=0; i < d->count; i++) {
+                        ret = datfile_write_int32(writer, arr[i]);
+                        if (ret == -1) return -1;
+                        else total += ret;
+                    }
+                    break;
+                }
+                case DATFILE_FLOAT:
+                    ret = datfile_write_float(writer, *(float*)(p + d->offset));
+                    if (ret == -1) return -1;
+                    else total += ret;
+                    break;
                 case DATFILE_UINT32:
                     ret = datfile_write_uint32(writer, *(uint_fast32_t*)(p + d->offset));
                     if (ret == -1) return -1;
@@ -146,6 +160,20 @@ ssize_t datfile_read_section_descriptors(struct iostream *reader, struct datfile
                     break;
                 case DATFILE_INT32:
                     ret = datfile_read_int32(reader, (int_fast32_t*)(p + d->offset));
+                    if (ret == -1) return -1;
+                    else total += ret;
+                    break;
+                case DATFILE_INT32_ARRAY: {
+                    int_fast32_t *arr = (int_fast32_t *)(p + d->offset);
+                    for (int i=0; i < d->count; i++) {
+                        ret = datfile_read_int32(reader, &arr[i]);
+                        if (ret == -1) return -1;
+                        else total += ret;
+                    }
+                    break;
+                }
+                case DATFILE_FLOAT:
+                    ret = datfile_read_float(reader, (float*)(p + d->offset));
                     if (ret == -1) return -1;
                     else total += ret;
                     break;
@@ -291,4 +319,18 @@ ssize_t datfile_write_int8(struct iostream *writer, int_fast8_t v)
 ssize_t datfile_read_int8(struct iostream *reader, int_fast8_t *out)
 {
     return iostream_read(reader, out, sizeof(int_fast8_t));
+}
+
+
+ssize_t datfile_write_float(struct iostream *writer, float v)
+{
+    uint_fast32_t temp = (uint_fast32_t)v;
+    return datfile_write_uint32(writer, temp);
+}
+ssize_t datfile_read_float(struct iostream *reader, float *out_size)
+{
+    uint_fast32_t temp = 0;
+    ssize_t ret = datfile_read_uint32(reader, &temp);
+    *out_size = (float)temp;
+    return ret;
 }

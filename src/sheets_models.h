@@ -68,9 +68,9 @@ struct Map {
     int_fast32_t id;
     struct string filename;
     int_fast32_t territoryTypeId;
-    int_fast16_t offsetX;
-    int_fast16_t offsetY;
-    uint_fast16_t sizeFactor;
+    int_fast32_t offsetX;
+    int_fast32_t offsetY;
+    uint_fast32_t sizeFactor;
 };
 
 struct TerritoryType {
@@ -119,8 +119,8 @@ struct Aetheryte {
     bool isAetheryte;
     int_fast32_t aethernetGroup;
     int_fast32_t mapId;
-    int_fast16_t aetherstreamX;
-    int_fast16_t aetherstreamY;
+    int_fast32_t aetherstreamX;
+    int_fast32_t aetherstreamY;
     int_fast32_t order;
     int_fast32_t levelId[4];
 };

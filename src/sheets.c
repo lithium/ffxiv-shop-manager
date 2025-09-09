@@ -1122,12 +1122,41 @@ static struct datfile_descriptor Item_descr[] = {
     {DATFILE_INT8, offsetof(struct Item, untradeable)},
     {DATFILE_INT8, offsetof(struct Item, indisposable)},
 };
-// static struct datfile_descriptor ENpc_descr[] = {
-//     {DATFILE_INT32, offsetof(struct ENpc, id)},
-//     {DATFILE_STRING, offsetof(struct ENpc, name)},
-//     {DATFILE_STRING, offsetof(struct ENpc, title)},
-//     {DATFILE_INT32_ARRAY, offsetof(struct ENpc, enpcData), 32},
-// };
+static struct datfile_descriptor ENpc_descr[] = {
+    {DATFILE_INT32, offsetof(struct ENpc, id)},
+    {DATFILE_STRING, offsetof(struct ENpc, name)},
+    {DATFILE_STRING, offsetof(struct ENpc, title)},
+    {DATFILE_INT32_ARRAY, offsetof(struct ENpc, enpcData), 32},
+};
+static struct datfile_descriptor Level_descr[] = {
+    {DATFILE_INT32, offsetof(struct Level, id)},
+    {DATFILE_FLOAT, offsetof(struct Level, x)},
+    {DATFILE_FLOAT, offsetof(struct Level, y)},
+    {DATFILE_FLOAT, offsetof(struct Level, z)},
+    {DATFILE_FLOAT, offsetof(struct Level, yaw)},
+    {DATFILE_FLOAT, offsetof(struct Level, radius)},
+    {DATFILE_INT8, offsetof(struct Level, type)},
+    {DATFILE_INT32, offsetof(struct Level, object)},
+    {DATFILE_INT32, offsetof(struct Level, mapId)},
+};
+static struct datfile_descriptor PlaceName_descr[] = {
+    {DATFILE_INT32, offsetof(struct PlaceName, id)},
+    {DATFILE_STRING, offsetof(struct PlaceName, name)},
+};
+static struct datfile_descriptor Map_descr[] = {
+    {DATFILE_INT32, offsetof(struct Map, id)},
+    {DATFILE_STRING, offsetof(struct Map, filename)},
+    {DATFILE_INT32, offsetof(struct Map, offsetX)},
+    {DATFILE_INT32, offsetof(struct Map, offsetY)},
+    {DATFILE_UINT32, offsetof(struct Map, sizeFactor)},
+};
+static struct datfile_descriptor TerritoryType_descr[] = {
+    {DATFILE_INT32, offsetof(struct TerritoryType, id)},
+    {DATFILE_INT32, offsetof(struct TerritoryType, placeNameId)},
+    {DATFILE_INT32, offsetof(struct TerritoryType, placeNameRegionId)},
+    {DATFILE_INT32, offsetof(struct TerritoryType, placeNameZoneId)},
+    {DATFILE_INT32, offsetof(struct TerritoryType, exVersionId)},
+};
 
 bool sheets_save_datfile(struct sheets *sheets, struct string datfile_path)
 {

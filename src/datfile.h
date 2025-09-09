@@ -28,6 +28,7 @@ enum datfile_descriptor_type {
     DATFILE_STRING,
     DATFILE_INT8,
     DATFILE_INT32_ARRAY,
+    DATFILE_FLOAT,
 };
 
 struct datfile_descriptor {
@@ -60,3 +61,5 @@ ssize_t datfile_write_int32(struct iostream *writer, int_fast32_t v);
 ssize_t datfile_read_int32(struct iostream *reader, int_fast32_t *out_size);
 ssize_t datfile_write_int8(struct iostream *writer, int_fast8_t v);
 ssize_t datfile_read_int8(struct iostream *reader, int_fast8_t *out_size);
+ssize_t datfile_write_float(struct iostream *writer, float v);
+ssize_t datfile_read_float(struct iostream *reader, float *out_size);
