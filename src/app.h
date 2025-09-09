@@ -15,9 +15,11 @@ extern "C" {
 #define APP_DATFILE_NAME "ffxiv-shop-manager.dat"
 #define APP_PREFS_NAME "ffxiv-shop-manager.ini"
 
-
-enum app_state {
-    kAppState_Startup = 0,
+enum Scene_index {
+    Scene_invalid=-1,
+    Scene_startup=0,
+    Scene_discovery=1,
+    Scene_count
 };
 
 struct scene {
@@ -30,7 +32,6 @@ struct scene {
 struct app {
     SDL_Window *window;
     SDL_Renderer *renderer;
-    enum app_state state;
 
     struct string base_path;
 
@@ -56,6 +57,6 @@ struct app {
 
 
 void app_init(struct app *app, int window_width, int window_height);
-void app_change_scene(struct app *app, unsigned scene_idx);
+void app_change_scene(struct app *app, enum Scene_index scene_idx);
 void app_load_preferences(struct app *app, struct arena scratch);
 bool app_load_datfile(struct app *app, struct arena scratch);

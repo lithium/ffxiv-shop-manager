@@ -1,5 +1,6 @@
 #include "app.h"
 #include "scenes/scene_startup.h"
+#include "scenes/scene_discovery.h"
 
 #include <string.h>  // memset
 
@@ -9,8 +10,11 @@ extern "C" {
 #include "path.h"
 }
 
+
+// must be in enum Scene_index order!!
 static struct scene kAllScenes[] = {
-    kSceneStartup
+    kSceneStartup,
+    kSceneDiscovery
 };
 static const size_t kSceneCount = sizeof(kAllScenes) / sizeof(struct scene);
 
@@ -20,16 +24,15 @@ void app_init(struct app *app, int window_width, int window_height)
     memset(app, 0, sizeof(struct app));
     app->scenes = kAllScenes;
     app->scene_count = kSceneCount;
+    app->active_scene_idx = Scene_startup;
     app->window_width = window_width;
     app->window_height = window_height;
-    app->active_scene_idx = 0;
-    app->state = kAppState_Startup;
     app->allocator = &kLibcAllocator;
     arena_init(&app->perm, 0x10000, app->allocator);
     sheets_init(&app->sheets, app->allocator);
 }
 
-void app_change_scene(struct app *app, unsigned scene_idx)
+void app_change_scene(struct app *app, enum Scene_index scene_idx)
 {
     struct scene *leaving = &kAllScenes[app->active_scene_idx];
     struct scene *entering = &kAllScenes[scene_idx];
@@ -84,5 +87,8 @@ bool app_load_datfile(struct app *app, struct arena scratch)
 {
     struct string datfile_path = path_join(app->prefs.save_dir, struct_string(APP_DATFILE_NAME), &scratch);
     app->datfileLoaded = sheets_load_datfile(&app->sheets, datfile_path, scratch);
+    if (app->datfileLoaded) {
+        sheets_build_indices(&app->sheets);
+    }
     return app->datfileLoaded;
 }

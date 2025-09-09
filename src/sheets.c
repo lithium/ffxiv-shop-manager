@@ -663,7 +663,6 @@ static unsigned find_header_fields(struct string *headers, size_t field_count, s
 struct load_sheet_params {
     struct sheets *sheets;
     struct string csv_directory_path;
-    struct string path;
     struct string sheet_name;
     unsigned field_count;
     struct CsvFieldDef *fields;
@@ -676,7 +675,7 @@ static void load_sheet(struct load_sheet_params params)
 {
     struct string path = path_join(params.csv_directory_path, params.sheet_name, &params.scratch);
     struct iostream_sdl iosdl = {0};
-    struct iostream *ios = iostream_sdl_from_file(&iosdl, params.path.data, "r");
+    struct iostream *ios = iostream_sdl_from_file(&iosdl, path.data, "r");
     struct csv_reader reader = csv_reader_create(ios, 0x100000, arena_allocator(&params.scratch)); // 1mb backing buffer
 
     reset_field_idxs();
@@ -1066,8 +1065,6 @@ bool sheets_build_from_csvs(struct sheets *sheets, struct string csv_directory_p
     return true;
 }
 
-
-
 static bool extract_indices(struct string header, struct string prefix, signed *out_a, signed *out_b)
 {
     ptrdiff_t first_bracket_idx = string_find_char(header, '[');
@@ -1154,22 +1151,22 @@ bool sheets_load_datfile(struct sheets *sheets, struct string datfile_path, stru
 
     struct {
         struct string name;
-        void *dest;
+        void **dest;
         size_t *count;
     } sheet_refs[] = {
-        {.name = struct_string("ExVersion"), .dest = sheets->ExVersion.rows, .count = &sheets->ExVersion.count},
-        {.name = struct_string("ItemUICategory"), .dest = sheets->ItemUICategory.rows, .count = &sheets->ItemUICategory.count},
-        {.name = struct_string("ItemSearchCategory"), .dest = sheets->ItemSearchCategory.rows, .count = &sheets->ItemSearchCategory.count},
-        {.name = struct_string("Item"), .dest = sheets->Item.rows, .count = &sheets->Item.count},
-        {.name = struct_string("ENpc"), .dest = sheets->ENpc.rows, .count = &sheets->ENpc.count},
-        {.name = struct_string("Level"), .dest = sheets->Level.rows, .count = &sheets->Level.count},
-        {.name = struct_string("PlaceName"), .dest = sheets->PlaceName.rows, .count = &sheets->PlaceName.count},
-        {.name = struct_string("Map"), .dest = sheets->Map.rows, .count = &sheets->Map.count},
-        {.name = struct_string("TerritoryType"), .dest = sheets->TerritoryType.rows, .count = &sheets->TerritoryType.count},
-        {.name = struct_string("SpecialShop"), .dest = sheets->SpecialShop.rows, .count = &sheets->SpecialShop.count},
-        {.name = struct_string("FateShop"), .dest = sheets->FateShop.rows, .count = &sheets->FateShop.count},
-        {.name = struct_string("Aetheryte"), .dest = sheets->Aetheryte.rows, .count = &sheets->Aetheryte.count},
-        {.name = struct_string("CustomTalk"), .dest = sheets->CustomTalk.rows, .count = &sheets->CustomTalk.count},
+        {.name = struct_string("ExVersion"), .dest = (void**)&sheets->ExVersion.rows, .count = &sheets->ExVersion.count},
+        {.name = struct_string("ItemUICategory"), .dest = (void**)&sheets->ItemUICategory.rows, .count = &sheets->ItemUICategory.count},
+        {.name = struct_string("ItemSearchCategory"), .dest = (void**)&sheets->ItemSearchCategory.rows, .count = &sheets->ItemSearchCategory.count},
+        {.name = struct_string("Item"), .dest = (void**)&sheets->Item.rows, .count = &sheets->Item.count},
+        {.name = struct_string("ENpc"), .dest = (void**)&sheets->ENpc.rows, .count = &sheets->ENpc.count},
+        {.name = struct_string("Level"), .dest = (void**)&sheets->Level.rows, .count = &sheets->Level.count},
+        {.name = struct_string("PlaceName"), .dest = (void**)&sheets->PlaceName.rows, .count = &sheets->PlaceName.count},
+        {.name = struct_string("Map"), .dest = (void**)&sheets->Map.rows, .count = &sheets->Map.count},
+        {.name = struct_string("TerritoryType"), .dest = (void**)&sheets->TerritoryType.rows, .count = &sheets->TerritoryType.count},
+        {.name = struct_string("SpecialShop"), .dest = (void**)&sheets->SpecialShop.rows, .count = &sheets->SpecialShop.count},
+        {.name = struct_string("FateShop"), .dest = (void**)&sheets->FateShop.rows, .count = &sheets->FateShop.count},
+        {.name = struct_string("Aetheryte"), .dest = (void**)&sheets->Aetheryte.rows, .count = &sheets->Aetheryte.count},
+        {.name = struct_string("CustomTalk"), .dest = (void**)&sheets->CustomTalk.rows, .count = &sheets->CustomTalk.count},
     };
 
     int valid_section_count = 0;
@@ -1179,9 +1176,9 @@ bool sheets_load_datfile(struct sheets *sheets, struct string datfile_path, stru
 
         for (int i = 0; i < countof(sheet_refs); i++) {
             if (string_equals(section_head.name, sheet_refs[i].name)) {
-                sheet_refs[i].dest = arena_alloc(&sheets->arena, section_head.member_size, section_head.member_count);
+                *(sheet_refs[i].dest) = arena_alloc(&sheets->arena, section_head.member_size, section_head.member_count);
                 *(sheet_refs[i].count) = section_head.member_count;
-                if (!datfile_read_section(ios, section_head, sheet_refs[i].dest)) {
+                if (!datfile_read_section(ios, section_head, *(sheet_refs[i].dest))) {
                     goto error;
                 }
                 valid_section_count++;

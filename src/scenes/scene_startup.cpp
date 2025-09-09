@@ -3,6 +3,8 @@
 #include "SDL3/SDL_filesystem.h"
 #include <SDL3/SDL_dialog.h>
 
+#include "../app.h"
+
 extern "C" {
 #include "../sheets.h"
 #include "../task.h"
@@ -112,12 +114,6 @@ SDL_AppResult scene_startup_event(struct app *app, SDL_Event *event)
     return SDL_APP_CONTINUE;
 }
 
-static void next_scene()
-{
-    static int foo = 42;
-
-}
-
 SDL_AppResult scene_startup_frame(struct app *app)
 {
     if (!load_data_task.finished && task_try_finished(&load_data_task)) {
@@ -126,12 +122,12 @@ SDL_AppResult scene_startup_frame(struct app *app)
             memcpy(save_input_buffer, app->prefs.save_dir.data, app->prefs.save_dir.length);
             memcpy(csv_input_buffer, app->prefs.csvs_dir.data, app->prefs.csvs_dir.length);
         } else {
-            next_scene();
+            app_change_scene(app, Scene_discovery);
         }
     }
 
     if (generate_datfile_task.started && !generate_datfile_task.finished && task_try_finished(&generate_datfile_task)) {
-        next_scene();
+        app_change_scene(app, Scene_discovery);
     }
 
 
