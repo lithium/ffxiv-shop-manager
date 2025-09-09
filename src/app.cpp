@@ -6,6 +6,7 @@
 extern "C" {
 #include "iostream_impl_sdl3.h"
 #include "ini_reader.h"
+#include "path.h"
 }
 
 static struct scene kAllScenes[] = {
@@ -43,11 +44,12 @@ void app_change_scene(struct app *app, unsigned scene_idx)
     }
 }
 
+
 void app_load_preferences(struct app *app, struct arena scratch)
 {
     char *pref_path = SDL_GetPrefPath(APP_ORG_NAME, APP_NAME);
 
-    struct string ini_path = string_concat(struct_string0(pref_path), struct_string("ffxiv-shop-manager.ini"), &scratch);
+    struct string ini_path = string_concat(struct_string0(pref_path), struct_string(APP_PREFS_NAME), &scratch);
     struct iostream_sdl prefs_file = {0};
     struct iostream *prefs_io = iostream_sdl_from_file(&prefs_file, string_nullify(ini_path, &scratch), "r");
     if (prefs_io != NULL) {
@@ -76,4 +78,11 @@ void app_load_preferences(struct app *app, struct arena scratch)
         app->prefs.csvs_dir = app->prefs.save_dir;
     }
     app->prefsLoaded = true;
+}
+
+bool app_load_datfile(struct app *app, struct arena scratch)
+{
+    struct string datfile_path = path_join(app->prefs.save_dir, struct_string(APP_DATFILE_NAME), &scratch);
+    app->datfileLoaded = sheets_load_datfile(&app->sheets, datfile_path, scratch);
+    return app->datfileLoaded;
 }

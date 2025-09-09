@@ -18,7 +18,7 @@ const struct scene kSceneStartup = {
     .shutdown = scene_startup_shutdown,
 };
 
-static struct string datfile_name = struct_string("ffxiv-shop-manager.dat");
+static struct string datfile_name = struct_string(APP_DATFILE_NAME);
 
 static SDL_Texture *spinnerTexture = NULL;
 
@@ -41,7 +41,7 @@ static int load_data_main(struct task *task, void *ctx)
     struct app *app = (struct app *)ctx;
 
     app_load_preferences(app, scratch);
-    //app_load_datfile(app, scratch);
+    app_load_datfile(app, scratch);
 
     return 0;
 }
@@ -54,7 +54,9 @@ static int generate_datfile_main(struct task *task, void *ctx)
     struct string csvs_dir = struct_string0(csv_input_buffer);
     if (sheets_build_from_csvs(&app->sheets, csvs_dir)) {
         struct string save_dir = struct_string0(save_input_buffer);
-        sheets_save_datfile(&app->sheets, save_dir);
+        app->prefs.save_dir = save_dir;
+        struct string datfile_path = path_join(save_dir, datfile_name, &scratch);
+        sheets_save_datfile(&app->sheets, datfile_path);
     }
 
     return 0;

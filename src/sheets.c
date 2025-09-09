@@ -1,14 +1,17 @@
 #include "sheets.h"
 
 #include <string.h>  //memset, memcpy
-#include <fcntl.h>   //open
 #include <assert.h>
 
 #define countof(a) (sizeof(a) / sizeof(*(a)))
 
 #include "path.h"
 #include "csv_reader.h"
-#include "iostream_impl_libc.h"
+#include "iostream_impl_sdl3.h"
+#include "datfile.h"
+
+static struct string DATFILE_VERSION = struct_string("1.0");
+static struct string DATFILE_IDENTIFIER = struct_string("ffxiv-shop-manager.dat");
 
 
 struct CsvFieldDef {
@@ -664,6 +667,7 @@ struct load_sheet_params {
     struct CsvFieldDef *fields;
     void (*row_fn)(struct sheets *sheets, struct string *headers, struct string *row, struct arena scratch);
     void *collectionArray;
+    size_t *collectionCount;
     size_t memberSize;
     ptrdiff_t keyOffset;
     struct hashmap *hashIndex;
@@ -672,23 +676,19 @@ struct load_sheet_params {
 static void load_sheet(struct load_sheet_params params)
 {
     struct string path = path_join(params.csv_directory_path, params.sheet_name, &params.scratch);
-    int fd = open(path.data, O_RDONLY);
-    struct iostream_libc ioslibc = {0};
-    iostream_libc_init(&ioslibc, fd);
-    struct csv_reader reader = csv_reader_create(&ioslibc.as_iostream, 0x100000, arena_allocator(&(params.scratch))); // 1mb backing buffer
+    struct iostream_sdl iosdl = {0};
+    struct iostream *ios = iostream_sdl_from_file(&iosdl, path.data, "r");
+    struct csv_reader reader = csv_reader_create(ios, 0x100000, arena_allocator(&(params.scratch))); // 1mb backing buffer
 
     reset_field_idxs();
 
     struct string *first_row = csv_reader_nextrow(&reader, &(params.scratch)); // skip first row
-    int first_row_len = array_length(first_row);
 
     // parse headers
     struct string *headers = csv_reader_nextrow(&reader, &(params.scratch));
     find_header_fields(headers, params.field_count, params.fields);
-    int header_len = array_length(headers);
 
     struct string *third_row = csv_reader_nextrow(&reader, &(params.scratch)); // skip third row
-    int third_row_len = array_length(third_row);
 
     // read rows
     char *sp = params.scratch.sp;
@@ -703,12 +703,18 @@ static void load_sheet(struct load_sheet_params params)
     // build index
     if (params.collectionArray) {
         unsigned row_count = array_length(params.collectionArray);
-        hashmap_init(params.hashIndex, row_count, arena_allocator(&(params.sheets->arena)));
-        for (unsigned i = 0; i < row_count; i++) {
-            void *value = params.collectionArray + (params.memberSize * i);
-            int_fast32_t *keyp = (int_fast32_t *)(value + params.keyOffset);
-            hashmap_key32 key = hashmap_hash32(*keyp);
-            hashmap_put(params.hashIndex, key, value);
+        if (params.collectionCount) {
+            *params.collectionCount = row_count;
+        }
+
+        if (params.hashIndex) {
+            hashmap_init(params.hashIndex, row_count, arena_allocator(&(params.sheets->arena)));
+            for (unsigned i = 0; i < row_count; i++) {
+                void *value = params.collectionArray + (params.memberSize * i);
+                int_fast32_t *keyp = (int_fast32_t *)(value + params.keyOffset);
+                hashmap_key32 key = hashmap_hash32(*keyp);
+                hashmap_put(params.hashIndex, key, value);
+            }
         }
     }
 }
@@ -731,6 +737,7 @@ bool sheets_build_from_csvs(struct sheets *sheets, struct string csv_directory_p
         .fields = fields_ExVersion,
         .row_fn = sheet_row_ExVersion,
         .collectionArray = sheets->ExVersion,
+        .collectionCount = &sheets->ExVersion_count,
         .memberSize = sizeof(struct ExVersion),
         .keyOffset = offsetof(struct ExVersion, id),
         .hashIndex = &(sheets->ExVersionIndex),
@@ -747,6 +754,7 @@ bool sheets_build_from_csvs(struct sheets *sheets, struct string csv_directory_p
         .fields = fields_ItemUICategory,
         .row_fn = sheet_row_ItemUICategory,
         .collectionArray = sheets->ItemUICategory,
+        .collectionCount = &sheets->ItemUICategory_count,
         .memberSize = sizeof(struct ItemUICategory),
         .keyOffset = offsetof(struct ItemUICategory, id),
         .hashIndex = &(sheets->ItemUICategoryIndex),
@@ -763,6 +771,7 @@ bool sheets_build_from_csvs(struct sheets *sheets, struct string csv_directory_p
         .fields = fields_ItemSearchCategory,
         .row_fn = sheet_row_ItemSearchCategory,
         .collectionArray = sheets->ItemSearchCategory,
+        .collectionCount = &sheets->ItemSearchCategory_count,
         .memberSize = sizeof(struct ItemSearchCategory),
         .keyOffset = offsetof(struct ItemSearchCategory, id),
         .hashIndex = &(sheets->ItemSearchCategoryIndex),
@@ -779,6 +788,7 @@ bool sheets_build_from_csvs(struct sheets *sheets, struct string csv_directory_p
         .fields = fields_Item,
         .row_fn = sheet_row_Item,
         .collectionArray = sheets->Item,
+        .collectionCount = &sheets->Item_count,
         .memberSize = sizeof(struct Item),
         .keyOffset = offsetof(struct Item, id),
         .hashIndex = &(sheets->ItemIndex),
@@ -795,6 +805,7 @@ bool sheets_build_from_csvs(struct sheets *sheets, struct string csv_directory_p
         .fields = fields_ENpcResident,
         .row_fn = sheet_row_ENpc,
         .collectionArray = sheets->ENpc,
+        .collectionCount = &sheets->ENpc_count,
         .memberSize = sizeof(struct ENpc),
         .keyOffset = offsetof(struct ENpc, id),
         .hashIndex = &(sheets->ENpcIndex),
@@ -821,6 +832,7 @@ bool sheets_build_from_csvs(struct sheets *sheets, struct string csv_directory_p
         .fields = fields_Level,
         .row_fn = sheet_row_Level,
         .collectionArray = sheets->Level,
+        .collectionCount = &sheets->Level_count,
         .memberSize = sizeof(struct Level),
         .keyOffset = offsetof(struct Level, id),
         .hashIndex = &(sheets->LevelIndex),
@@ -837,6 +849,7 @@ bool sheets_build_from_csvs(struct sheets *sheets, struct string csv_directory_p
         .fields = fields_PlaceName,
         .row_fn = sheet_row_PlaceName,
         .collectionArray = sheets->PlaceName,
+        .collectionCount = &sheets->PlaceName_count,
         .memberSize = sizeof(struct PlaceName),
         .keyOffset = offsetof(struct PlaceName, id),
         .hashIndex = &(sheets->PlaceNameIndex),
@@ -853,6 +866,7 @@ bool sheets_build_from_csvs(struct sheets *sheets, struct string csv_directory_p
         .fields = fields_Map,
         .row_fn = sheet_row_Map,
         .collectionArray = sheets->Map,
+        .collectionCount = &sheets->Map_count,
         .memberSize = sizeof(struct Map),
         .keyOffset = offsetof(struct Map, id),
         .hashIndex = &(sheets->MapIndex),
@@ -869,6 +883,7 @@ bool sheets_build_from_csvs(struct sheets *sheets, struct string csv_directory_p
         .fields = fields_TerritoryType,
         .row_fn = sheet_row_TerritoryType,
         .collectionArray = sheets->TerritoryType,
+        .collectionCount = &sheets->TerritoryType_count,
         .memberSize = sizeof(struct TerritoryType),
         .keyOffset = offsetof(struct TerritoryType, id),
         .hashIndex = &(sheets->TerritoryTypeIndex),
@@ -885,6 +900,7 @@ bool sheets_build_from_csvs(struct sheets *sheets, struct string csv_directory_p
         .fields = fields_SpecialShop,
         .row_fn = sheet_row_SpecialShop,
         .collectionArray = sheets->SpecialShop,
+        .collectionCount = &sheets->SpecialShop_count,
         .memberSize = sizeof(struct SpecialShop),
         .keyOffset = offsetof(struct SpecialShop, id),
         .hashIndex = &(sheets->SpecialShopIndex),
@@ -901,6 +917,7 @@ bool sheets_build_from_csvs(struct sheets *sheets, struct string csv_directory_p
         .fields = fields_FateShop,
         .row_fn = sheet_row_FateShop,
         .collectionArray = sheets->FateShop,
+        .collectionCount = &sheets->FateShop_count,
         .memberSize = sizeof(struct FateShop),
         .keyOffset = offsetof(struct FateShop, id),
         .hashIndex = &(sheets->FateShopIndex),
@@ -917,6 +934,7 @@ bool sheets_build_from_csvs(struct sheets *sheets, struct string csv_directory_p
         .fields = fields_Aetheryte,
         .row_fn = sheet_row_Aetheryte,
         .collectionArray = sheets->Aetheryte,
+        .collectionCount = &sheets->Aetheryte_count,
         .memberSize = sizeof(struct Aetheryte),
         .keyOffset = offsetof(struct Aetheryte, id),
         .hashIndex = &(sheets->AetheryteIndex),
@@ -933,6 +951,7 @@ bool sheets_build_from_csvs(struct sheets *sheets, struct string csv_directory_p
         .fields = fields_CustomTalk,
         .row_fn = sheet_row_CustomTalk,
         .collectionArray = sheets->CustomTalk,
+        .collectionCount = &sheets->CustomTalk_count,
         .memberSize = sizeof(struct CustomTalk),
         .keyOffset = offsetof(struct CustomTalk, id),
         .hashIndex = &(sheets->CustomTalkIndex),
@@ -1001,70 +1020,112 @@ static bool extract_indices(struct string header, struct string prefix, signed *
 
 bool sheets_save_datfile(struct sheets *sheets, struct string datfile_path)
 {
+    struct iostream_sdl iosdl = {0};
+    struct iostream *ios = iostream_sdl_from_file(&iosdl, datfile_path.data, "w");
+
+    ssize_t ret = -1;
+    ret = datfile_write_header(ios, DATFILE_VERSION, DATFILE_IDENTIFIER);
+    if (ret == -1) goto error;
+    ret = datfile_write_section(ios, struct_string("ExVersion"), sheets->ExVersion, sizeof(struct ExVersion), sheets->ExVersion_count);
+    if (ret == -1) goto error;
+    ret = datfile_write_section(ios, struct_string("ItemUICategory"), sheets->ItemUICategory, sizeof(struct ItemUICategory), sheets->ItemUICategory_count);
+    if (ret == -1) goto error;
+    ret = datfile_write_section(ios, struct_string("ItemSearchCategory"), sheets->ItemSearchCategory, sizeof(struct ItemSearchCategory), sheets->ItemSearchCategory_count);
+    if (ret == -1) goto error;
+    ret = datfile_write_section(ios, struct_string("Item"), sheets->Item, sizeof(struct Item), sheets->Item_count);
+    if (ret == -1) goto error;
+    ret = datfile_write_section(ios, struct_string("ENpc"), sheets->ENpc, sizeof(struct ENpc), sheets->ENpc_count);
+    if (ret == -1) goto error;
+    ret = datfile_write_section(ios, struct_string("Level"), sheets->Level, sizeof(struct Level), sheets->Level_count);
+    if (ret == -1) goto error;
+    ret = datfile_write_section(ios, struct_string("PlaceName"), sheets->PlaceName, sizeof(struct PlaceName), sheets->PlaceName_count);
+    if (ret == -1) goto error;
+    ret = datfile_write_section(ios, struct_string("Map"), sheets->Map, sizeof(struct Map), sheets->Map_count);
+    if (ret == -1) goto error;
+    ret = datfile_write_section(ios, struct_string("TerritoryType"), sheets->TerritoryType, sizeof(struct TerritoryType), sheets->TerritoryType_count);
+    if (ret == -1) goto error;
+    ret = datfile_write_section(ios, struct_string("SpecialShop"), sheets->SpecialShop, sizeof(struct SpecialShop), sheets->SpecialShop_count);
+    if (ret == -1) goto error;
+    ret = datfile_write_section(ios, struct_string("FateShop"), sheets->FateShop, sizeof(struct FateShop), sheets->FateShop_count);
+    if (ret == -1) goto error;
+    ret = datfile_write_section(ios, struct_string("Aetheryte"), sheets->Aetheryte, sizeof(struct Aetheryte), sheets->Aetheryte_count);
+    if (ret == -1) goto error;
+    ret = datfile_write_section(ios, struct_string("CustomTalk"), sheets->CustomTalk, sizeof(struct CustomTalk), sheets->CustomTalk_count);
+    if (ret == -1) goto error;
+
+    datfile_write_footer(ios);
+    // fallthrough
+success:
+    iostream_close(ios);
+    return true;
+
+error:
+    iostream_close(ios);
     return false;
 }
 
-bool sheets_load_datfile(struct sheets *sheets, struct string datfile_path)
+
+bool sheets_load_datfile(struct sheets *sheets, struct string datfile_path, struct arena scratch)
 {
-    return false;
-}
+    struct iostream_sdl iosdl = {0};
+    struct iostream *ios = iostream_sdl_from_file(&iosdl, datfile_path.data, "r");
+    if (!ios) {
+        // file not found
+        return false;
+    }
 
+    struct datfile_header header = datfile_read_header(ios, &scratch);
+    if (!header.valid || !string_equals(header.identifier, DATFILE_IDENTIFIER)) {
+        goto error;
+    }
 
-/*
-#include "../iowriter_impl_libc.h"
-#include "../datfile.h"
+    struct {
+        struct string name;
+        void *dest;
+        size_t *count;
+    } sheet_refs[] = {
+        {.name = struct_string("ExVersion"), .dest = sheets->ExVersion, .count = &sheets->ExVersion_count},
+        {.name = struct_string("ItemUICategory"), .dest = sheets->ItemUICategory, .count = &sheets->ItemUICategory_count},
+        {.name = struct_string("ItemSearchCategory"), .dest = sheets->ItemSearchCategory, .count = &sheets->ItemSearchCategory_count},
+        {.name = struct_string("Item"), .dest = sheets->Item, .count = &sheets->Item_count},
+        {.name = struct_string("ENpc"), .dest = sheets->ENpc, .count = &sheets->ENpc_count},
+        {.name = struct_string("Level"), .dest = sheets->Level, .count = &sheets->Level_count},
+        {.name = struct_string("PlaceName"), .dest = sheets->PlaceName, .count = &sheets->PlaceName_count},
+        {.name = struct_string("Map"), .dest = sheets->Map, .count = &sheets->Map_count},
+        {.name = struct_string("TerritoryType"), .dest = sheets->TerritoryType, .count = &sheets->TerritoryType_count},
+        {.name = struct_string("SpecialShop"), .dest = sheets->SpecialShop, .count = &sheets->SpecialShop_count},
+        {.name = struct_string("FateShop"), .dest = sheets->FateShop, .count = &sheets->FateShop_count},
+        {.name = struct_string("Aetheryte"), .dest = sheets->Aetheryte, .count = &sheets->Aetheryte_count},
+        {.name = struct_string("CustomTalk"), .dest = sheets->CustomTalk, .count = &sheets->CustomTalk_count},
+    };
 
-static void datfiledemocode()
-{
-    struct sheets manager = {0};
-
-    // writing dat file
-    struct iowriter_libc libc_writer = {0};
-    int fd = open("file.dat", O_WRONLY);
-    iowriter_libc_init(&libc_writer, fd);
-    struct iowriter *writer = &(libc_writer.as_iowriter);
-
-    struct string datfileversion = struct_string("1.0");
-    struct string fileidentifier = struct_string("ffxiv-shop-manager.dat");
-
-    datfile_write_header(writer, datfileversion, fileidentifier);
-    datfile_write_section(writer, struct_string("ExVersion"), manager.ExVersion, sizeof(struct ExVersion), array_length(manager.ExVersion));
-    datfile_write_section(writer, struct_string("ItemUICategory"), manager.ItemUICategory, sizeof(struct ItemUICategory), array_length(manager.ItemUICategory));
-    //...
-    datfile_write_footer(writer);  // optional
-
-    close(fd);
-
-
-    // reading dat file
-    struct arena scratch = {0};
-    struct arena perm = {0};
-    struct ioreader_libc reader_libc = {0};
-    fd = open("file.dat", O_RDONLY);
-    ioreader_libc_init(&reader_libc, fd);
-    struct ioreader *reader = &(reader_libc.as_ioreader);
-
-    struct datfile_header header = datfile_read_header(reader, &scratch);
-    if (!header.valid || !string_equals(header.identifier, fileidentifier)) return;
-
+    int valid_section_count = 0;
     for (;;) {
-        struct datfile_section_header section_head = datfile_read_section_header(reader, &scratch);
-        if (!section_head.valid) break; // footer section is also .valid=false
+        struct datfile_section_header section_head = datfile_read_section_header(ios, &scratch);
+        if (!section_head.valid) break;
 
-        if (string_equals(section_head.name, struct_string("ExVersion"))) {
-            manager.ExVersion = arena_alloc(&perm, section_head.member_size, section_head.member_count);
-            // manager.ExVersionCount = section_head.member_count;
-            if (!datfile_read_section(reader, section_head, manager.ExVersion)) {
-                //error incomplete section!
-                return false;
+        for (int i = 0; i < countof(sheet_refs); i++) {
+            if (string_equals(section_head.name, sheet_refs[i].name)) {
+                sheet_refs[i].dest = arena_alloc(&sheets->arena, section_head.member_size, section_head.member_count);
+                *(sheet_refs[i].count) = section_head.member_count;
+                if (!datfile_read_section(ios, section_head, sheet_refs[i].dest)) {
+                    goto error;
+                }
+                valid_section_count++;
+                break;
             }
-        } else  if (string_equals(section_head.name, struct_string("ItemUICategory"))) {
-            //...
-        } else {
-            // warning unknown section!
-            datfile_skip_section(reader, section_head);
         }
     }
 
+    if (valid_section_count < countof(sheet_refs)) {
+        goto error;
+    }
+    // fallthrough
+success:
+    iostream_close(ios);
+    return true;
+error:
+    iostream_close(ios);
+    return false;
 }
-*/
+

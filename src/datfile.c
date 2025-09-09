@@ -79,7 +79,11 @@ struct datfile_section_header datfile_read_section_header(struct iostream *reade
    struct datfile_section_header header = {.valid = false};
    size_t total = 0;
 
-   ssize_t ret = datfile_read_string(reader, &(header.name), arena);
+   struct string cookie = {0};
+   ssize_t ret = datfile_read_string(reader, &cookie, arena);
+   if (ret == -1 || !string_equals(SECTION_COOKIE, cookie)) return header;
+
+   ret = datfile_read_string(reader, &(header.name), arena);
    if (ret == -1) return header;
 
    if (string_equals(header.name, FOOTER_COOKIE)) {

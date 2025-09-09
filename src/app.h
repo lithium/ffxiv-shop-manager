@@ -12,6 +12,8 @@ extern "C" {
 
 #define APP_ORG_NAME "nobody"
 #define APP_NAME "ffxiv-shop-manager"
+#define APP_DATFILE_NAME "ffxiv-shop-manager.dat"
+#define APP_PREFS_NAME "ffxiv-shop-manager.ini"
 
 
 enum app_state {
@@ -56,3 +58,4 @@ struct app {
 void app_init(struct app *app, int window_width, int window_height);
 void app_change_scene(struct app *app, unsigned scene_idx);
 void app_load_preferences(struct app *app, struct arena scratch);
+bool app_load_datfile(struct app *app, struct arena scratch);
