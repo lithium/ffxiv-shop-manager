@@ -18,6 +18,7 @@ struct CsvFieldDef {
     struct string name;
     signed *fieldIdx;
 };
+static struct hashmap npcsById = {0};
 
 static bool extract_indices(struct string header, struct string prefix, signed *out_a, signed *out_b);
 
@@ -155,7 +156,7 @@ static void sheet_row_ExVersion(struct sheets *sheets, struct string *headers, s
         .id = string_parse_long(row[fields.ExVersion.id], 10),
         .name = *arena_copystring(&sheets->arena, row[fields.ExVersion.name]),
     };
-    array_append(sheets->ExVersion, version);
+    array_append(sheets->ExVersion.rows, version);
 }
 
 
@@ -183,7 +184,7 @@ static void sheet_row_ItemUICategory(struct sheets *sheets, struct string *heade
         .orderMinor = string_parse_long(row[fields.ItemUICategory.orderMinor], 10),
         .orderMajor = string_parse_long(row[fields.ItemUICategory.orderMajor], 10),
     };
-    array_append(sheets->ItemUICategory, ret);
+    array_append(sheets->ItemUICategory.rows, ret);
 }
 
 
@@ -211,7 +212,7 @@ static void sheet_row_ItemSearchCategory(struct sheets *sheets, struct string *h
         .category = string_parse_long(row[fields.ItemSearchCategory.category], 10),
         .order = string_parse_long(row[fields.ItemSearchCategory.order], 10),
     };
-    array_append(sheets->ItemSearchCategory, ret);
+    array_append(sheets->ItemSearchCategory.rows, ret);
 }
 
 
@@ -260,7 +261,7 @@ static void sheet_row_Item(struct sheets *sheets, struct string *headers, struct
         .untradeable = string_parse_long(row[fields.Item.untradeable], 10),
         .indisposable = string_parse_long(row[fields.Item.indisposable], 10),
     };
-    array_append(sheets->Item, ret);
+    array_append(sheets->Item.rows, ret);
 }
 
 /*
@@ -281,7 +282,7 @@ static void sheet_row_ENpc(struct sheets *sheets, struct string *headers, struct
         .name = *arena_copystring(&sheets->arena, row[fields.ENpc.name]),
         .title = *arena_copystring(&sheets->arena, row[fields.ENpc.title]),
     };
-    array_append(sheets->ENpc, ret);
+    array_append(sheets->ENpc.rows, ret);
 }
 static struct CsvFieldDef fields_ENpcBase[] = {
     {.name = struct_string("#"), .fieldIdx = &fields.ENpc.id},
@@ -292,7 +293,7 @@ static void sheet_row_ENpcBase(struct sheets *sheets, struct string *headers, st
 
     int_fast32_t npcId = string_parse_long(row[fields.ENpc.id], 10);
     hashmap_key32 key = hashmap_hash32(npcId);
-    struct ENpc *npc = (struct ENpc *)hashmap_get(&sheets->ENpcIndex, key);
+    struct ENpc *npc = (struct ENpc *)hashmap_get(&npcsById, key);
 
     if (npc) {
         struct string dataPrefix = struct_string("ENpcData");
@@ -346,7 +347,7 @@ static void sheet_row_Level(struct sheets *sheets, struct string *headers, struc
         .object = string_parse_long(row[fields.Level.object], 10),
         .mapId = string_parse_long(row[fields.Level.map], 10),
     };
-    array_append(sheets->Level, ret);
+    array_append(sheets->Level.rows, ret);
 }
 
 /*
@@ -363,7 +364,7 @@ static void sheet_row_PlaceName(struct sheets *sheets, struct string *headers, s
         .id = string_parse_long(row[fields.PlaceName.id], 10),
         .name = *arena_copystring(&sheets->arena, row[fields.PlaceName.name]),
     };
-    array_append(sheets->PlaceName, ret);
+    array_append(sheets->PlaceName.rows, ret);
 }
 
 /*
@@ -393,7 +394,7 @@ static void sheet_row_Map(struct sheets *sheets, struct string *headers, struct 
         .offsetY = string_parse_long(row[fields.Map.y], 10),
         .sizeFactor = string_parse_long(row[fields.Map.sizeFactor], 10),
     };
-    array_append(sheets->Map, ret);
+    array_append(sheets->Map.rows, ret);
 }
 
 /*
@@ -420,7 +421,7 @@ static void sheet_row_TerritoryType(struct sheets *sheets, struct string *header
         .placeNameZoneId = string_parse_long(row[fields.TerritoryType.nameZone], 10),
         .exVersionId = string_parse_long(row[fields.TerritoryType.version], 10),
     };
-    array_append(sheets->TerritoryType, ret);
+    array_append(sheets->TerritoryType.rows, ret);
 }
 
 /*
@@ -496,7 +497,7 @@ static void sheet_row_SpecialShop(struct sheets *sheets, struct string *headers,
         }
     }
 
-    array_append(sheets->SpecialShop, ret);
+    array_append(sheets->SpecialShop.rows, ret);
 }
 
 /*
@@ -528,7 +529,7 @@ static void sheet_row_FateShop(struct sheets *sheets, struct string *headers, st
         }
     }
 
-    array_append(sheets->FateShop, ret);
+    array_append(sheets->FateShop.rows, ret);
 }
 
 /*
@@ -567,7 +568,7 @@ static void sheet_row_CustomTalk(struct sheets *sheets, struct string *headers, 
         }
     }
 
-    array_append(sheets->CustomTalk, ret);
+    array_append(sheets->CustomTalk.rows, ret);
 }
 
 /*
@@ -625,7 +626,7 @@ static void sheet_row_Aetheryte(struct sheets *sheets, struct string *headers, s
         }
     }
 
-    array_append(sheets->Aetheryte, ret);
+    array_append(sheets->Aetheryte.rows, ret);
 }
 
 
@@ -662,63 +663,179 @@ static unsigned find_header_fields(struct string *headers, size_t field_count, s
 struct load_sheet_params {
     struct sheets *sheets;
     struct string csv_directory_path;
+    struct string path;
     struct string sheet_name;
     unsigned field_count;
     struct CsvFieldDef *fields;
     void (*row_fn)(struct sheets *sheets, struct string *headers, struct string *row, struct arena scratch);
     void *collectionArray;
     size_t *collectionCount;
-    size_t memberSize;
-    ptrdiff_t keyOffset;
-    struct hashmap *hashIndex;
     struct arena scratch;
 };
 static void load_sheet(struct load_sheet_params params)
 {
     struct string path = path_join(params.csv_directory_path, params.sheet_name, &params.scratch);
     struct iostream_sdl iosdl = {0};
-    struct iostream *ios = iostream_sdl_from_file(&iosdl, path.data, "r");
-    struct csv_reader reader = csv_reader_create(ios, 0x100000, arena_allocator(&(params.scratch))); // 1mb backing buffer
+    struct iostream *ios = iostream_sdl_from_file(&iosdl, params.path.data, "r");
+    struct csv_reader reader = csv_reader_create(ios, 0x100000, arena_allocator(&params.scratch)); // 1mb backing buffer
 
     reset_field_idxs();
 
-    struct string *first_row = csv_reader_nextrow(&reader, &(params.scratch)); // skip first row
+    csv_reader_nextrow(&reader, &params.scratch); // skip first row
 
     // parse headers
-    struct string *headers = csv_reader_nextrow(&reader, &(params.scratch));
+    struct string *headers = csv_reader_nextrow(&reader, &params.scratch);
     find_header_fields(headers, params.field_count, params.fields);
 
-    struct string *third_row = csv_reader_nextrow(&reader, &(params.scratch)); // skip third row
+    csv_reader_nextrow(&reader, &params.scratch); // skip third row
 
     // read rows
     char *sp = params.scratch.sp;
     for (int row_count = 0; true; row_count++) {
         params.scratch.sp = sp;
-        struct string *row = csv_reader_nextrow(&reader, &(params.scratch));
+        struct string *row = csv_reader_nextrow(&reader, &params.scratch);
         if (!row) break;
 
         params.row_fn(params.sheets, headers, row, params.scratch);
     }
 
-    // build index
-    if (params.collectionArray) {
-        unsigned row_count = array_length(params.collectionArray);
-        if (params.collectionCount) {
-            *params.collectionCount = row_count;
-        }
-
-        if (params.hashIndex) {
-            hashmap_init(params.hashIndex, row_count, arena_allocator(&(params.sheets->arena)));
-            for (unsigned i = 0; i < row_count; i++) {
-                void *value = params.collectionArray + (params.memberSize * i);
-                int_fast32_t *keyp = (int_fast32_t *)(value + params.keyOffset);
-                hashmap_key32 key = hashmap_hash32(*keyp);
-                hashmap_put(params.hashIndex, key, value);
-            }
-        }
+    if (params.collectionArray && params.collectionCount) {
+        *params.collectionCount = array_length(params.collectionArray);
     }
 }
 
+struct build_index_params {
+    void *rows;
+    size_t count;
+    struct hashmap *hashmap;
+    size_t memberSize;
+    ptrdiff_t keyOffset;
+    struct allocator *allocator;
+};
+static void build_index(struct build_index_params params)
+{
+    hashmap_init(params.hashmap, params.count, params.allocator);
+    for (unsigned i = 0; i < params.count; i++) {
+        void *value = params.rows + (params.memberSize * i);
+        int_fast32_t *keyp = (int_fast32_t *)(value + params.keyOffset);
+        hashmap_key32 key = hashmap_hash32(*keyp);
+        hashmap_put(params.hashmap, key, value);
+    }
+}
+
+void sheets_build_indices(struct sheets *sheets)
+{
+    struct build_index_params params_set[] = {
+        {
+            .rows = sheets->ExVersion.rows,
+            .count = sheets->ExVersion.count,
+            .hashmap = &sheets->ExVersion.byId,
+            .memberSize = sizeof(struct ExVersion),
+            .keyOffset = offsetof(struct ExVersion, id),
+            .allocator = arena_allocator(&sheets->arena),
+        },
+        {
+            .rows = sheets->ItemUICategory.rows,
+            .count = sheets->ItemUICategory.count,
+            .hashmap = &sheets->ItemUICategory.byId,
+            .memberSize = sizeof(struct ItemUICategory),
+            .keyOffset = offsetof(struct ItemUICategory, id),
+            .allocator = arena_allocator(&sheets->arena),
+        },
+        {
+            .rows = sheets->ItemSearchCategory.rows,
+            .count = sheets->ItemSearchCategory.count,
+            .hashmap = &sheets->ItemSearchCategory.byId,
+            .memberSize = sizeof(struct ItemSearchCategory),
+            .keyOffset = offsetof(struct ItemSearchCategory, id),
+            .allocator = arena_allocator(&sheets->arena),
+        },
+        {
+            .rows = sheets->Item.rows,
+            .count = sheets->Item.count,
+            .hashmap = &sheets->Item.byId,
+            .memberSize = sizeof(struct Item),
+            .keyOffset = offsetof(struct Item, id),
+            .allocator = arena_allocator(&sheets->arena),
+        },
+        {
+            .rows = sheets->ENpc.rows,
+            .count = sheets->ENpc.count,
+            .hashmap = &sheets->ENpc.byId,
+            .memberSize = sizeof(struct ENpc),
+            .keyOffset = offsetof(struct ENpc, id),
+            .allocator = arena_allocator(&sheets->arena),
+        },
+        {
+            .rows = sheets->Level.rows,
+            .count = sheets->Level.count,
+            .hashmap = &sheets->Level.byObject,
+            .memberSize = sizeof(struct Level),
+            .keyOffset = offsetof(struct Level, object),
+            .allocator = arena_allocator(&sheets->arena),
+        },
+        {
+            .rows = sheets->PlaceName.rows,
+            .count = sheets->PlaceName.count,
+            .hashmap = &sheets->PlaceName.byId,
+            .memberSize = sizeof(struct PlaceName),
+            .keyOffset = offsetof(struct PlaceName, id),
+            .allocator = arena_allocator(&sheets->arena),
+        },
+        {
+            .rows = sheets->Map.rows,
+            .count = sheets->Map.count,
+            .hashmap = &sheets->Map.byId,
+            .memberSize = sizeof(struct Map),
+            .keyOffset = offsetof(struct Map, id),
+            .allocator = arena_allocator(&sheets->arena),
+        },
+        {
+            .rows = sheets->TerritoryType.rows,
+            .count = sheets->TerritoryType.count,
+            .hashmap = &sheets->TerritoryType.byId,
+            .memberSize = sizeof(struct TerritoryType),
+            .keyOffset = offsetof(struct TerritoryType, id),
+            .allocator = arena_allocator(&sheets->arena),
+        },
+        {
+            .rows = sheets->SpecialShop.rows,
+            .count = sheets->SpecialShop.count,
+            .hashmap = &sheets->SpecialShop.byId,
+            .memberSize = sizeof(struct SpecialShop),
+            .keyOffset = offsetof(struct SpecialShop, id),
+            .allocator = arena_allocator(&sheets->arena),
+        },
+        {
+            .rows = sheets->FateShop.rows,
+            .count = sheets->FateShop.count,
+            .hashmap = &sheets->FateShop.byId,
+            .memberSize = sizeof(struct FateShop),
+            .keyOffset = offsetof(struct FateShop, id),
+            .allocator = arena_allocator(&sheets->arena),
+        },
+        {
+            .rows = sheets->Aetheryte.rows,
+            .count = sheets->Aetheryte.count,
+            .hashmap = &sheets->Aetheryte.byId,
+            .memberSize = sizeof(struct Aetheryte),
+            .keyOffset = offsetof(struct Aetheryte, id),
+            .allocator = arena_allocator(&sheets->arena),
+        },
+        {
+            .rows = sheets->CustomTalk.rows,
+            .count = sheets->CustomTalk.count,
+            .hashmap = &sheets->CustomTalk.byId,
+            .memberSize = sizeof(struct CustomTalk),
+            .keyOffset = offsetof(struct CustomTalk, id),
+            .allocator = arena_allocator(&sheets->arena),
+        },
+    };
+
+    for (int i=0; i < countof(params_set); i++) {
+        build_index(params_set[i]);
+    }
+}
 
 
 bool sheets_build_from_csvs(struct sheets *sheets, struct string csv_directory_path)
@@ -727,8 +844,9 @@ bool sheets_build_from_csvs(struct sheets *sheets, struct string csv_directory_p
 
     struct allocator *perm_allocator = arena_allocator(&(sheets->arena));
 
+
     //ExVersion
-    sheets->ExVersion = struct_array(struct ExVersion, perm_allocator);
+    sheets->ExVersion.rows = struct_array(struct ExVersion, perm_allocator);
     load_sheet((struct load_sheet_params){
         .sheets = sheets,
         .csv_directory_path = csv_directory_path,
@@ -736,16 +854,13 @@ bool sheets_build_from_csvs(struct sheets *sheets, struct string csv_directory_p
         .field_count = countof(fields_ExVersion),
         .fields = fields_ExVersion,
         .row_fn = sheet_row_ExVersion,
-        .collectionArray = sheets->ExVersion,
-        .collectionCount = &sheets->ExVersion_count,
-        .memberSize = sizeof(struct ExVersion),
-        .keyOffset = offsetof(struct ExVersion, id),
-        .hashIndex = &(sheets->ExVersionIndex),
+        .collectionArray = sheets->ExVersion.rows,
+        .collectionCount = &sheets->ExVersion.count,
         .scratch = scratch,
     });
 
     //ItemUICategory
-    sheets->ItemUICategory = (struct ItemUICategory *)array_create(sizeof(struct ItemUICategory), 0x80, perm_allocator);
+    sheets->ItemUICategory.rows = (struct ItemUICategory *)array_create(sizeof(struct ItemUICategory), 0x80, perm_allocator);
     load_sheet((struct load_sheet_params){
         .sheets = sheets,
         .csv_directory_path = csv_directory_path,
@@ -753,16 +868,13 @@ bool sheets_build_from_csvs(struct sheets *sheets, struct string csv_directory_p
         .field_count = countof(fields_ItemUICategory),
         .fields = fields_ItemUICategory,
         .row_fn = sheet_row_ItemUICategory,
-        .collectionArray = sheets->ItemUICategory,
-        .collectionCount = &sheets->ItemUICategory_count,
-        .memberSize = sizeof(struct ItemUICategory),
-        .keyOffset = offsetof(struct ItemUICategory, id),
-        .hashIndex = &(sheets->ItemUICategoryIndex),
+        .collectionArray = sheets->ItemUICategory.rows,
+        .collectionCount = &sheets->ItemUICategory.count,
         .scratch = scratch,
     });
 
     //ItemSearchCategory
-    sheets->ItemSearchCategory = (struct ItemSearchCategory *)array_create(sizeof(struct ItemSearchCategory), 0x80, perm_allocator);
+    sheets->ItemSearchCategory.rows = (struct ItemSearchCategory *)array_create(sizeof(struct ItemSearchCategory), 0x80, perm_allocator);
     load_sheet((struct load_sheet_params){
         .sheets = sheets,
         .csv_directory_path = csv_directory_path,
@@ -770,16 +882,13 @@ bool sheets_build_from_csvs(struct sheets *sheets, struct string csv_directory_p
         .field_count = countof(fields_ItemSearchCategory),
         .fields = fields_ItemSearchCategory,
         .row_fn = sheet_row_ItemSearchCategory,
-        .collectionArray = sheets->ItemSearchCategory,
-        .collectionCount = &sheets->ItemSearchCategory_count,
-        .memberSize = sizeof(struct ItemSearchCategory),
-        .keyOffset = offsetof(struct ItemSearchCategory, id),
-        .hashIndex = &(sheets->ItemSearchCategoryIndex),
+        .collectionArray = sheets->ItemSearchCategory.rows,
+        .collectionCount = &sheets->ItemSearchCategory.count,
         .scratch = scratch,
     });
 
     //Item
-    sheets->Item = (struct Item *)array_create(sizeof(struct ItemUICategory), 0x20000, perm_allocator);
+    sheets->Item.rows = (struct Item *)array_create(sizeof(struct ItemUICategory), 0x20000, perm_allocator);
     load_sheet((struct load_sheet_params){
         .sheets = sheets,
         .csv_directory_path = csv_directory_path,
@@ -787,16 +896,13 @@ bool sheets_build_from_csvs(struct sheets *sheets, struct string csv_directory_p
         .field_count = countof(fields_Item),
         .fields = fields_Item,
         .row_fn = sheet_row_Item,
-        .collectionArray = sheets->Item,
-        .collectionCount = &sheets->Item_count,
-        .memberSize = sizeof(struct Item),
-        .keyOffset = offsetof(struct Item, id),
-        .hashIndex = &(sheets->ItemIndex),
+        .collectionArray = sheets->Item.rows,
+        .collectionCount = &sheets->Item.count,
         .scratch = scratch,
     });
 
     //ENpc
-    sheets->ENpc = (struct ENpc *)array_create(sizeof(struct ENpc), 0x10000, perm_allocator);
+    sheets->ENpc.rows = (struct ENpc *)array_create(sizeof(struct ENpc), 0x10000, perm_allocator);
     load_sheet((struct load_sheet_params){
         .sheets = sheets,
         .csv_directory_path = csv_directory_path,
@@ -804,13 +910,19 @@ bool sheets_build_from_csvs(struct sheets *sheets, struct string csv_directory_p
         .field_count = countof(fields_ENpcResident),
         .fields = fields_ENpcResident,
         .row_fn = sheet_row_ENpc,
-        .collectionArray = sheets->ENpc,
-        .collectionCount = &sheets->ENpc_count,
-        .memberSize = sizeof(struct ENpc),
-        .keyOffset = offsetof(struct ENpc, id),
-        .hashIndex = &(sheets->ENpcIndex),
+        .collectionArray = sheets->ENpc.rows,
+        .collectionCount = &sheets->ENpc.count,
         .scratch = scratch,
     });
+    // build npcbyId index
+    size_t npc_count = array_length(sheets->ENpc.rows);
+    hashmap_init(&npcsById, npc_count, arena_allocator(&scratch));
+    for (unsigned i = 0; i < npc_count; i++) {
+        struct ENpc *npc = &sheets->ENpc.rows[i];
+        hashmap_key32 key = hashmap_hash32(npc->id);
+        hashmap_put(&npcsById, key, npc);
+    }
+    //associate ENpcBase with ENpc
     load_sheet((struct load_sheet_params){
         .sheets = sheets,
         .csv_directory_path = csv_directory_path,
@@ -823,7 +935,7 @@ bool sheets_build_from_csvs(struct sheets *sheets, struct string csv_directory_p
     });
 
     //Level
-    sheets->Level = (struct Level *)array_create(sizeof(struct Level), 0x10000, perm_allocator);
+    sheets->Level.rows = (struct Level *)array_create(sizeof(struct Level), 0x10000, perm_allocator);
     load_sheet((struct load_sheet_params){
         .sheets = sheets,
         .csv_directory_path = csv_directory_path,
@@ -831,16 +943,13 @@ bool sheets_build_from_csvs(struct sheets *sheets, struct string csv_directory_p
         .field_count = countof(fields_Level),
         .fields = fields_Level,
         .row_fn = sheet_row_Level,
-        .collectionArray = sheets->Level,
-        .collectionCount = &sheets->Level_count,
-        .memberSize = sizeof(struct Level),
-        .keyOffset = offsetof(struct Level, id),
-        .hashIndex = &(sheets->LevelIndex),
+        .collectionArray = sheets->Level.rows,
+        .collectionCount = &sheets->Level.count,
         .scratch = scratch,
     });
 
     //PlaceName
-    sheets->PlaceName = (struct PlaceName *)array_create(sizeof(struct PlaceName), 0x2000, perm_allocator);
+    sheets->PlaceName.rows = (struct PlaceName *)array_create(sizeof(struct PlaceName), 0x2000, perm_allocator);
     load_sheet((struct load_sheet_params){
         .sheets = sheets,
         .csv_directory_path = csv_directory_path,
@@ -848,16 +957,13 @@ bool sheets_build_from_csvs(struct sheets *sheets, struct string csv_directory_p
         .field_count = countof(fields_PlaceName),
         .fields = fields_PlaceName,
         .row_fn = sheet_row_PlaceName,
-        .collectionArray = sheets->PlaceName,
-        .collectionCount = &sheets->PlaceName_count,
-        .memberSize = sizeof(struct PlaceName),
-        .keyOffset = offsetof(struct PlaceName, id),
-        .hashIndex = &(sheets->PlaceNameIndex),
+        .collectionArray = sheets->PlaceName.rows,
+        .collectionCount = &sheets->PlaceName.count,
         .scratch = scratch,
     });
 
     //Map
-    sheets->Map = (struct Map *)array_create(sizeof(struct Map), 0x800, perm_allocator);
+    sheets->Map.rows = (struct Map *)array_create(sizeof(struct Map), 0x800, perm_allocator);
     load_sheet((struct load_sheet_params){
         .sheets = sheets,
         .csv_directory_path = csv_directory_path,
@@ -865,16 +971,13 @@ bool sheets_build_from_csvs(struct sheets *sheets, struct string csv_directory_p
         .field_count = countof(fields_Map),
         .fields = fields_Map,
         .row_fn = sheet_row_Map,
-        .collectionArray = sheets->Map,
-        .collectionCount = &sheets->Map_count,
-        .memberSize = sizeof(struct Map),
-        .keyOffset = offsetof(struct Map, id),
-        .hashIndex = &(sheets->MapIndex),
+        .collectionArray = sheets->Map.rows,
+        .collectionCount = &sheets->Map.count,
         .scratch = scratch,
     });
 
     // TerritoryType
-    sheets->TerritoryType = (struct TerritoryType *)array_create(sizeof(struct TerritoryType), 0x800, perm_allocator);
+    sheets->TerritoryType.rows = (struct TerritoryType *)array_create(sizeof(struct TerritoryType), 0x800, perm_allocator);
     load_sheet((struct load_sheet_params){
         .sheets = sheets,
         .csv_directory_path = csv_directory_path,
@@ -882,16 +985,13 @@ bool sheets_build_from_csvs(struct sheets *sheets, struct string csv_directory_p
         .field_count = countof(fields_TerritoryType),
         .fields = fields_TerritoryType,
         .row_fn = sheet_row_TerritoryType,
-        .collectionArray = sheets->TerritoryType,
-        .collectionCount = &sheets->TerritoryType_count,
-        .memberSize = sizeof(struct TerritoryType),
-        .keyOffset = offsetof(struct TerritoryType, id),
-        .hashIndex = &(sheets->TerritoryTypeIndex),
+        .collectionArray = sheets->TerritoryType.rows,
+        .collectionCount = &sheets->TerritoryType.count,
         .scratch = scratch,
     });
 
     // SpecialShop
-    sheets->SpecialShop = (struct SpecialShop *)array_create(sizeof(struct SpecialShop), 0x800, perm_allocator);
+    sheets->SpecialShop.rows = (struct SpecialShop *)array_create(sizeof(struct SpecialShop), 0x800, perm_allocator);
     load_sheet((struct load_sheet_params){
         .sheets = sheets,
         .csv_directory_path = csv_directory_path,
@@ -899,16 +999,13 @@ bool sheets_build_from_csvs(struct sheets *sheets, struct string csv_directory_p
         .field_count = countof(fields_SpecialShop),
         .fields = fields_SpecialShop,
         .row_fn = sheet_row_SpecialShop,
-        .collectionArray = sheets->SpecialShop,
-        .collectionCount = &sheets->SpecialShop_count,
-        .memberSize = sizeof(struct SpecialShop),
-        .keyOffset = offsetof(struct SpecialShop, id),
-        .hashIndex = &(sheets->SpecialShopIndex),
+        .collectionArray = sheets->SpecialShop.rows,
+        .collectionCount = &sheets->SpecialShop.count,
         .scratch = scratch,
     });
 
     // FateShop
-    sheets->FateShop = (struct FateShop *)array_create(sizeof(struct FateShop), 0x20, perm_allocator);
+    sheets->FateShop.rows = (struct FateShop *)array_create(sizeof(struct FateShop), 0x20, perm_allocator);
     load_sheet((struct load_sheet_params){
         .sheets = sheets,
         .csv_directory_path = csv_directory_path,
@@ -916,16 +1013,13 @@ bool sheets_build_from_csvs(struct sheets *sheets, struct string csv_directory_p
         .field_count = countof(fields_FateShop),
         .fields = fields_FateShop,
         .row_fn = sheet_row_FateShop,
-        .collectionArray = sheets->FateShop,
-        .collectionCount = &sheets->FateShop_count,
-        .memberSize = sizeof(struct FateShop),
-        .keyOffset = offsetof(struct FateShop, id),
-        .hashIndex = &(sheets->FateShopIndex),
+        .collectionArray = sheets->FateShop.rows,
+        .collectionCount = &sheets->FateShop.count,
         .scratch = scratch,
     });
 
     // Aetheryte
-    sheets->Aetheryte = (struct Aetheryte *)array_create(sizeof(struct Aetheryte), 0x100, perm_allocator);
+    sheets->Aetheryte.rows = (struct Aetheryte *)array_create(sizeof(struct Aetheryte), 0x100, perm_allocator);
     load_sheet((struct load_sheet_params){
         .sheets = sheets,
         .csv_directory_path = csv_directory_path,
@@ -933,16 +1027,13 @@ bool sheets_build_from_csvs(struct sheets *sheets, struct string csv_directory_p
         .field_count = countof(fields_Aetheryte),
         .fields = fields_Aetheryte,
         .row_fn = sheet_row_Aetheryte,
-        .collectionArray = sheets->Aetheryte,
-        .collectionCount = &sheets->Aetheryte_count,
-        .memberSize = sizeof(struct Aetheryte),
-        .keyOffset = offsetof(struct Aetheryte, id),
-        .hashIndex = &(sheets->AetheryteIndex),
+        .collectionArray = sheets->Aetheryte.rows,
+        .collectionCount = &sheets->Aetheryte.count,
         .scratch = scratch,
     });
 
     // CustomTalk
-    sheets->CustomTalk = (struct CustomTalk *)array_create(sizeof(struct CustomTalk), 0x400, perm_allocator);
+    sheets->CustomTalk.rows = (struct CustomTalk *)array_create(sizeof(struct CustomTalk), 0x400, perm_allocator);
     load_sheet((struct load_sheet_params){
         .sheets = sheets,
         .csv_directory_path = csv_directory_path,
@@ -950,21 +1041,17 @@ bool sheets_build_from_csvs(struct sheets *sheets, struct string csv_directory_p
         .field_count = countof(fields_CustomTalk),
         .fields = fields_CustomTalk,
         .row_fn = sheet_row_CustomTalk,
-        .collectionArray = sheets->CustomTalk,
-        .collectionCount = &sheets->CustomTalk_count,
-        .memberSize = sizeof(struct CustomTalk),
-        .keyOffset = offsetof(struct CustomTalk, id),
-        .hashIndex = &(sheets->CustomTalkIndex),
+        .collectionArray = sheets->CustomTalk.rows,
+        .collectionCount = &sheets->CustomTalk.count,
         .scratch = scratch,
     });
 
     /*
-     * TODO: lookups
+     * TODO: calculations, do now and store in datfile or defer to build_indices?
      *
      *  - determine which ENpc.enpcData points to SpecialShops
      *  - determine which ENpc.enpcData points to GilShops
      *  - determine which ENpc.enpcData points to CustomTalk
-     *  - build reverse Level.Object=ENpc.id index
      *
      *  - determine required FATE rank for FateShop inventories
      *  - do shb gemstone shop CustomTalk unravel
@@ -973,23 +1060,9 @@ bool sheets_build_from_csvs(struct sheets *sheets, struct string csv_directory_p
      *  - determine required society rank for Gilshop/SpecialShop inventories
      */
 
-
-    /* data lifecycle
-     *
-     *   - load from csvs into dynamic arrays
-     *   - save to datfile as static arrays
-     *   - load from datfile as static arrays
-     *   - build working indices from datfile static arrays
-     *
-     */
-
-    size_t item_count = array_length(sheets->Item);
-    size_t npc_count = array_length(sheets->ENpc);
-    struct ENpc *wilmetta = (struct ENpc *)hashmap_get(&(sheets->ENpcIndex), hashmap_hash32(1037312));
-    struct SpecialShop *special_shop = (struct SpecialShop *)hashmap_get(&(sheets->SpecialShopIndex), hashmap_hash32(1770476));
-    struct FateShop *fate_shop = (struct FateShop *)hashmap_get(&(sheets->FateShopIndex), hashmap_hash32(1049528));
-
     arena_cleanup(&scratch);
+
+    sheets_build_indices(sheets);
     return true;
 }
 
@@ -1026,31 +1099,31 @@ bool sheets_save_datfile(struct sheets *sheets, struct string datfile_path)
     ssize_t ret = -1;
     ret = datfile_write_header(ios, DATFILE_VERSION, DATFILE_IDENTIFIER);
     if (ret == -1) goto error;
-    ret = datfile_write_section(ios, struct_string("ExVersion"), sheets->ExVersion, sizeof(struct ExVersion), sheets->ExVersion_count);
+    ret = datfile_write_section(ios, struct_string("ExVersion"), sheets->ExVersion.rows, sizeof(struct ExVersion), sheets->ExVersion.count);
     if (ret == -1) goto error;
-    ret = datfile_write_section(ios, struct_string("ItemUICategory"), sheets->ItemUICategory, sizeof(struct ItemUICategory), sheets->ItemUICategory_count);
+    ret = datfile_write_section(ios, struct_string("ItemUICategory"), sheets->ItemUICategory.rows, sizeof(struct ItemUICategory), sheets->ItemUICategory.count);
     if (ret == -1) goto error;
-    ret = datfile_write_section(ios, struct_string("ItemSearchCategory"), sheets->ItemSearchCategory, sizeof(struct ItemSearchCategory), sheets->ItemSearchCategory_count);
+    ret = datfile_write_section(ios, struct_string("ItemSearchCategory"), sheets->ItemSearchCategory.rows, sizeof(struct ItemSearchCategory), sheets->ItemSearchCategory.count);
     if (ret == -1) goto error;
-    ret = datfile_write_section(ios, struct_string("Item"), sheets->Item, sizeof(struct Item), sheets->Item_count);
+    ret = datfile_write_section(ios, struct_string("Item"), sheets->Item.rows, sizeof(struct Item), sheets->Item.count);
     if (ret == -1) goto error;
-    ret = datfile_write_section(ios, struct_string("ENpc"), sheets->ENpc, sizeof(struct ENpc), sheets->ENpc_count);
+    ret = datfile_write_section(ios, struct_string("ENpc"), sheets->ENpc.rows, sizeof(struct ENpc), sheets->ENpc.count);
     if (ret == -1) goto error;
-    ret = datfile_write_section(ios, struct_string("Level"), sheets->Level, sizeof(struct Level), sheets->Level_count);
+    ret = datfile_write_section(ios, struct_string("Level"), sheets->Level.rows, sizeof(struct Level), sheets->Level.count);
     if (ret == -1) goto error;
-    ret = datfile_write_section(ios, struct_string("PlaceName"), sheets->PlaceName, sizeof(struct PlaceName), sheets->PlaceName_count);
+    ret = datfile_write_section(ios, struct_string("PlaceName"), sheets->PlaceName.rows, sizeof(struct PlaceName), sheets->PlaceName.count);
     if (ret == -1) goto error;
-    ret = datfile_write_section(ios, struct_string("Map"), sheets->Map, sizeof(struct Map), sheets->Map_count);
+    ret = datfile_write_section(ios, struct_string("Map"), sheets->Map.rows, sizeof(struct Map), sheets->Map.count);
     if (ret == -1) goto error;
-    ret = datfile_write_section(ios, struct_string("TerritoryType"), sheets->TerritoryType, sizeof(struct TerritoryType), sheets->TerritoryType_count);
+    ret = datfile_write_section(ios, struct_string("TerritoryType"), sheets->TerritoryType.rows, sizeof(struct TerritoryType), sheets->TerritoryType.count);
     if (ret == -1) goto error;
-    ret = datfile_write_section(ios, struct_string("SpecialShop"), sheets->SpecialShop, sizeof(struct SpecialShop), sheets->SpecialShop_count);
+    ret = datfile_write_section(ios, struct_string("SpecialShop"), sheets->SpecialShop.rows, sizeof(struct SpecialShop), sheets->SpecialShop.count);
     if (ret == -1) goto error;
-    ret = datfile_write_section(ios, struct_string("FateShop"), sheets->FateShop, sizeof(struct FateShop), sheets->FateShop_count);
+    ret = datfile_write_section(ios, struct_string("FateShop"), sheets->FateShop.rows, sizeof(struct FateShop), sheets->FateShop.count);
     if (ret == -1) goto error;
-    ret = datfile_write_section(ios, struct_string("Aetheryte"), sheets->Aetheryte, sizeof(struct Aetheryte), sheets->Aetheryte_count);
+    ret = datfile_write_section(ios, struct_string("Aetheryte"), sheets->Aetheryte.rows, sizeof(struct Aetheryte), sheets->Aetheryte.count);
     if (ret == -1) goto error;
-    ret = datfile_write_section(ios, struct_string("CustomTalk"), sheets->CustomTalk, sizeof(struct CustomTalk), sheets->CustomTalk_count);
+    ret = datfile_write_section(ios, struct_string("CustomTalk"), sheets->CustomTalk.rows, sizeof(struct CustomTalk), sheets->CustomTalk.count);
     if (ret == -1) goto error;
 
     datfile_write_footer(ios);
@@ -1084,19 +1157,19 @@ bool sheets_load_datfile(struct sheets *sheets, struct string datfile_path, stru
         void *dest;
         size_t *count;
     } sheet_refs[] = {
-        {.name = struct_string("ExVersion"), .dest = sheets->ExVersion, .count = &sheets->ExVersion_count},
-        {.name = struct_string("ItemUICategory"), .dest = sheets->ItemUICategory, .count = &sheets->ItemUICategory_count},
-        {.name = struct_string("ItemSearchCategory"), .dest = sheets->ItemSearchCategory, .count = &sheets->ItemSearchCategory_count},
-        {.name = struct_string("Item"), .dest = sheets->Item, .count = &sheets->Item_count},
-        {.name = struct_string("ENpc"), .dest = sheets->ENpc, .count = &sheets->ENpc_count},
-        {.name = struct_string("Level"), .dest = sheets->Level, .count = &sheets->Level_count},
-        {.name = struct_string("PlaceName"), .dest = sheets->PlaceName, .count = &sheets->PlaceName_count},
-        {.name = struct_string("Map"), .dest = sheets->Map, .count = &sheets->Map_count},
-        {.name = struct_string("TerritoryType"), .dest = sheets->TerritoryType, .count = &sheets->TerritoryType_count},
-        {.name = struct_string("SpecialShop"), .dest = sheets->SpecialShop, .count = &sheets->SpecialShop_count},
-        {.name = struct_string("FateShop"), .dest = sheets->FateShop, .count = &sheets->FateShop_count},
-        {.name = struct_string("Aetheryte"), .dest = sheets->Aetheryte, .count = &sheets->Aetheryte_count},
-        {.name = struct_string("CustomTalk"), .dest = sheets->CustomTalk, .count = &sheets->CustomTalk_count},
+        {.name = struct_string("ExVersion"), .dest = sheets->ExVersion.rows, .count = &sheets->ExVersion.count},
+        {.name = struct_string("ItemUICategory"), .dest = sheets->ItemUICategory.rows, .count = &sheets->ItemUICategory.count},
+        {.name = struct_string("ItemSearchCategory"), .dest = sheets->ItemSearchCategory.rows, .count = &sheets->ItemSearchCategory.count},
+        {.name = struct_string("Item"), .dest = sheets->Item.rows, .count = &sheets->Item.count},
+        {.name = struct_string("ENpc"), .dest = sheets->ENpc.rows, .count = &sheets->ENpc.count},
+        {.name = struct_string("Level"), .dest = sheets->Level.rows, .count = &sheets->Level.count},
+        {.name = struct_string("PlaceName"), .dest = sheets->PlaceName.rows, .count = &sheets->PlaceName.count},
+        {.name = struct_string("Map"), .dest = sheets->Map.rows, .count = &sheets->Map.count},
+        {.name = struct_string("TerritoryType"), .dest = sheets->TerritoryType.rows, .count = &sheets->TerritoryType.count},
+        {.name = struct_string("SpecialShop"), .dest = sheets->SpecialShop.rows, .count = &sheets->SpecialShop.count},
+        {.name = struct_string("FateShop"), .dest = sheets->FateShop.rows, .count = &sheets->FateShop.count},
+        {.name = struct_string("Aetheryte"), .dest = sheets->Aetheryte.rows, .count = &sheets->Aetheryte.count},
+        {.name = struct_string("CustomTalk"), .dest = sheets->CustomTalk.rows, .count = &sheets->CustomTalk.count},
     };
 
     int valid_section_count = 0;

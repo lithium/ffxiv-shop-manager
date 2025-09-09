@@ -3,7 +3,6 @@
 
 bool versions_table(struct app *app)
 {
-    int shop_count = array_length(app->sheets.SpecialShop);
     int column_count = 3;
 
     ImGui::Begin("SpecialShop", NULL);
@@ -16,10 +15,10 @@ bool versions_table(struct app *app)
         ImGui::TableHeadersRow();
 
         ImGuiListClipper clipper;
-        clipper.Begin(shop_count);
+        clipper.Begin(app->sheets.SpecialShop.count);
         while (clipper.Step()) {
             for (int i=clipper.DisplayStart; i < clipper.DisplayEnd; i++) {
-                struct SpecialShop *shop = app->sheets.SpecialShop + i;
+                struct SpecialShop *shop = &app->sheets.SpecialShop.rows[i];
                 ImGui::TableNextRow();
 
                 ImGui::TableNextColumn();
@@ -41,7 +40,6 @@ bool versions_table(struct app *app)
 
 bool items_table(struct app *app)
 {
-    int item_count = array_length(app->sheets.Item);
     int column_count = 5;
 
     ImGui::Begin("Item", NULL);
@@ -55,13 +53,13 @@ bool items_table(struct app *app)
         ImGui::TableHeadersRow();
 
         ImGuiListClipper clipper;
-        clipper.Begin(item_count);
+        clipper.Begin(app->sheets.Item.count);
         while(clipper.Step()) {
             for (int i=clipper.DisplayStart; i < clipper.DisplayEnd; i++) {
-                struct Item *item = app->sheets.Item + i;
+                struct Item *item = &app->sheets.Item.rows[i];
                 hashmap_key32 key = hashmap_hash32(item->uiCategoryId);
-                struct ItemUICategory *uiCategory = (struct ItemUICategory *)hashmap_get(&(app->sheets.ItemUICategoryIndex), key);
-                struct ItemSearchCategory *searchCategory = (struct ItemSearchCategory *)hashmap_get(&(app->sheets.ItemSearchCategoryIndex), hashmap_hash32(item->searchCategoryId));
+                struct ItemUICategory *uiCategory = (struct ItemUICategory *)hashmap_get(&app->sheets.ItemUICategory.byId, key);
+                struct ItemSearchCategory *searchCategory = (struct ItemSearchCategory *)hashmap_get(&app->sheets.ItemSearchCategory.byId, hashmap_hash32(item->searchCategoryId));
 
                 ImGui::TableNextRow();
 
