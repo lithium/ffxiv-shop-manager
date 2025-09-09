@@ -557,13 +557,13 @@ static void sheet_row_CustomTalk(struct sheets *sheets, struct string *headers, 
         if (string_startswith(header, instructionPrefix)) {
             if (extract_indices(header, instructionPrefix, &first, NULL)) {
                 assert(first >= 0 && first < 30);
-                ret.scriptInstruction[first] = *arena_copystring(&(sheets->arena), col);
+                ret.script[first].instruction = *arena_copystring(&(sheets->arena), col);
             }
         }
         else if (string_startswith(header, argPrefix)) {
             if (extract_indices(header, argPrefix, &first, NULL)) {
                 assert(first >= 0 && first < 30);
-                ret.scriptArg[first] = string_parse_long(col, 10);
+                ret.script[first].arg = string_parse_long(col, 10);
             }
         }
     }
@@ -1197,6 +1197,22 @@ static struct datfile_descriptor FateShop_descr[] = {
     {DATFILE_INT32_ARRAY, offsetof(struct FateShop, specialShopIds), .count=3},
 };
 
+static struct datfile_descriptor CustomTalkScript_descr[] = {
+    {DATFILE_STRING, offsetof(struct CustomTalkScript, instruction)},
+    {DATFILE_INT32, offsetof(struct CustomTalkScript, arg)},
+};
+static struct datfile_descriptor CustomTalk_descr[] = {
+    {DATFILE_INT32, offsetof(struct CustomTalk, id)},
+    {
+        .type=DATFILE_TABLE,
+        .offset=offsetof(struct CustomTalk, script),
+        .count=30,
+        .descr=CustomTalkScript_descr,
+        .descr_count=countof(CustomTalkScript_descr),
+        .member_size=sizeof(struct CustomTalkScript)
+    },
+};
+
 bool sheets_save_datfile(struct sheets *sheets, struct string datfile_path)
 {
     struct iostream_sdl iosdl = {0};
@@ -1311,6 +1327,14 @@ bool sheets_save_datfile(struct sheets *sheets, struct string datfile_path)
             .count = sheets->FateShop.count,
             .descr = FateShop_descr,
             .descr_count = countof(FateShop_descr),
+        },
+        {
+            .name = struct_string("CustomTalk"),
+            .rows = sheets->CustomTalk.rows,
+            .member_size = sizeof(struct CustomTalk),
+            .count = sheets->CustomTalk.count,
+            .descr = CustomTalk_descr,
+            .descr_count = countof(CustomTalk_descr),
         },
     };
 
@@ -1447,6 +1471,14 @@ bool sheets_load_datfile(struct sheets *sheets, struct string datfile_path, stru
             .descr = FateShop_descr,
             .descr_count = countof(FateShop_descr),
         },
+        {
+            .name = struct_string("CustomTalk"),
+            .dest = (void**)&sheets->CustomTalk.rows,
+            .member_size = sizeof(struct CustomTalk),
+            .count = &sheets->CustomTalk.count,
+            .descr = CustomTalk_descr,
+            .descr_count = countof(CustomTalk_descr),
+        },
     };
 
     int valid_section_count = 0;
@@ -1456,7 +1488,6 @@ bool sheets_load_datfile(struct sheets *sheets, struct string datfile_path, stru
 
         for (int i = 0; i < countof(sheet_refs); i++) {
             if (string_equals(section_head.name, sheet_refs[i].name)) {
-                // *(sheet_refs[i].dest) = arena_alloc(&sheets->arena, section_head.member_size, section_head.member_count);
                 *(sheet_refs[i].count) = section_head.member_count;
                 ssize_t ret = datfile_read_section_descriptors(ios, section_head, sheet_refs[i].dest, sheet_refs[i].descr, sheet_refs[i].descr_count, &sheets->arena);
                 if (ret != -1) {

@@ -123,11 +123,13 @@ SDL_AppResult scene_startup_frame(struct app *app)
             memcpy(csv_input_buffer, app->prefs.csvs_dir.data, app->prefs.csvs_dir.length);
         } else {
             app_change_scene(app, Scene_discovery);
+            return SDL_APP_CONTINUE;
         }
     }
 
     if (generate_datfile_task.started && !generate_datfile_task.finished && task_try_finished(&generate_datfile_task)) {
         app_change_scene(app, Scene_discovery);
+        return SDL_APP_CONTINUE;
     }
 
 

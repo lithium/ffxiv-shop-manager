@@ -115,14 +115,14 @@ struct FateShop {
     int_fast32_t specialShopIds[3];
 };
 
-
-
-
+struct CustomTalkScript {
+    struct string instruction;
+    int_fast32_t arg;
+};
 
 struct CustomTalk {
     int_fast32_t id;
-    struct string scriptInstruction[30];
-    int_fast32_t scriptArg[30];
+    struct CustomTalkScript script[30];
 };
 
 struct GilShopItem {
@@ -147,11 +147,9 @@ struct GilShop {
 struct NpcDetails {
     struct ENpc *npc;
     struct Level *level;
-    struct CustomTalk *customTalk;
+    struct CustomTalk **customTalks;
     struct SpecialShop **specialShops;
-    size_t specialShopCount;
     struct GilShop **gilShops;
-    size_t gilShopCount;
     struct TerritoryType *territoryType;
     struct Map *map;
     struct Aetheryte *aetheryte;
