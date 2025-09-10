@@ -836,12 +836,14 @@ void sheets_build_indices(struct sheets *sheets)
         build_index(params_set[i]);
     }
 
-    build_shop_details(sheets);
+    build_details(sheets);
 }
 
-void build_shop_details(struct sheets *sheets)
+void build_details(struct sheets *sheets)
 {
     struct allocator *allocator = arena_allocator(&sheets->arena);
+
+    // ShopDetails
     sheets->SpecialShop.detailById = hashmap_create(sheets->SpecialShop.count, allocator);
     sheets->SpecialShop.details = arena_new(&sheets->arena, struct ShopDetails, sheets->SpecialShop.count);
     for (int i=0; i < sheets->SpecialShop.count; i++) {
@@ -850,19 +852,55 @@ void build_shop_details(struct sheets *sheets)
         sheets->SpecialShop.details[i] = (struct ShopDetails){
             .specialShop = shop,
             .currencies = struct_array(struct Item *, allocator),
+            .npcDetails = struct_array(struct NpcDetails *, allocator),
+            .inventoryCount = 0,
         };
-
         hashmap_put(&sheets->SpecialShop.detailById, hashmap_hash32(shop->id), &sheets->SpecialShop.details[i]);
 
-        for (int i=0; i < countof(shop->inventory); i++) {
-            if (shop->inventory[i].itemIds[0]) {
+        for (int inv=0; inv < countof(shop->inventory); inv++) {
+            if (shop->inventory[inv].itemIds[0]) {
                 sheets->SpecialShop.details[i].inventoryCount++;
                 for (int c=0; c < 3; c ++) {
-                    int_fast32_t currencyId = shop->inventory[i].currencyItemIds[c];
+                    int_fast32_t currencyId = shop->inventory[inv].currencyItemIds[c];
                     if (currencyId) {
                         struct Item *item = hashmap_get(&sheets->Item.byId, hashmap_hash32(currencyId));
                         array_append(sheets->SpecialShop.details[i].currencies, item);
                     }
+                }
+            }
+        }
+    }
+
+    //ENpcs
+    sheets->ENpc.detailById = hashmap_create(sheets->ENpc.count, allocator);
+    sheets->ENpc.details = arena_new(&sheets->arena, struct NpcDetails, sheets->ENpc.count);
+    for (int i=0; i < sheets->ENpc.count; i++) {
+        struct ENpc *npc = &sheets->ENpc.rows[i];
+        struct Level *level = hashmap_get(&sheets->Level.byObject, hashmap_hash32(npc->id));
+        struct Map *map = (level && level->mapId) ? hashmap_get(&sheets->Map.byId, hashmap_hash32(level->mapId)) : NULL;
+        struct TerritoryType *territory = (level && level->territoryTypeId) ? hashmap_get(&sheets->TerritoryType.byId, hashmap_hash32(level->territoryTypeId)) : NULL;
+
+        sheets->ENpc.details[i] = (struct NpcDetails){
+            .npc = npc,
+            .level = level,
+            .territoryType = territory,
+            .map = map,
+            .shopDetails = struct_array(struct ShopDetails *, allocator),
+            .customTalks = struct_array(struct CustomTalk *, allocator),
+        };
+        hashmap_put(&sheets->ENpc.detailById, hashmap_hash32(npc->id), &sheets->ENpc.details[i]);
+
+        for (int d=0; d < countof(npc->enpcData); d++) {
+            if (npc->enpcData[d]) {
+                struct ShopDetails *shopDetail = hashmap_get(&sheets->SpecialShop.detailById, hashmap_hash32(npc->enpcData[d]));
+                if (shopDetail) {
+                    array_append(sheets->ENpc.details[i].shopDetails, shopDetail);
+                    array_append(shopDetail->npcDetails, &sheets->ENpc.details[i]);
+                }
+
+                struct CustomTalk *customTalk = hashmap_get(&sheets->CustomTalk.byId, hashmap_hash32(npc->enpcData[d]));
+                if (customTalk) {
+                    array_append(sheets->ENpc.details[i].customTalks, customTalk);
                 }
             }
         }
@@ -873,9 +911,7 @@ void build_shop_details(struct sheets *sheets)
 bool sheets_build_from_csvs(struct sheets *sheets, struct string csv_directory_path)
 {
     struct arena scratch = arena_create(0x1000000, sheets->allocator); // 16MB
-
     struct allocator *perm_allocator = arena_allocator(&(sheets->arena));
-
 
     //ExVersion
     sheets->ExVersion.rows = struct_array(struct ExVersion, perm_allocator);

@@ -57,6 +57,8 @@ struct Level {
     int_fast8_t type;
     int_fast32_t object;
     int_fast32_t mapId;
+    int_fast32_t territoryTypeId;
+    int_fast32_t eventId;
 };
 
 struct PlaceName {
@@ -147,17 +149,19 @@ struct GilShop {
 struct NpcDetails {
     struct ENpc *npc;
     struct Level *level;
-    struct CustomTalk **customTalks;
-    struct SpecialShop **specialShops;
-    struct GilShop **gilShops;
     struct TerritoryType *territoryType;
     struct Map *map;
+
+    struct ShopDetails **shopDetails;
+    struct CustomTalk **customTalks;
+
+    struct GilShop **gilShops;
     struct Aetheryte *aetheryte;
 };
 
 struct ShopDetails {
     struct SpecialShop *specialShop;
-    struct ENpc **npcs;
+    struct NpcDetails **npcDetails;
     size_t inventoryCount;
     struct Item **currencies;
 };
