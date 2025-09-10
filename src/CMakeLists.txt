@@ -41,6 +41,7 @@ add_executable(ffxiv-shop-manager main.cpp
     iostream_impl_sdl3.c
     scenes/scene_discovery.h
     scenes/scene_discovery.cpp
+    scenes/window_specialshop.cpp
 
 
 

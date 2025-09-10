@@ -32,6 +32,8 @@ SDL_AppResult scene_discovery_event(struct app *app, SDL_Event *event)
 
 bool items_table(struct app *app); // demo.cpp
 
+bool window_specialshop(struct app *app);
+
 SDL_AppResult scene_discovery_frame(struct app *app)
 {
     ImGui_ImplSDLRenderer3_NewFrame();
@@ -40,6 +42,7 @@ SDL_AppResult scene_discovery_frame(struct app *app)
 
 
     items_table(app);
+    window_specialshop(app);
 
 
     // render ImGuI
