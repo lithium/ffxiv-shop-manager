@@ -835,6 +835,38 @@ void sheets_build_indices(struct sheets *sheets)
     for (int i=0; i < countof(params_set); i++) {
         build_index(params_set[i]);
     }
+
+    build_shop_details(sheets);
+}
+
+void build_shop_details(struct sheets *sheets)
+{
+    struct allocator *allocator = arena_allocator(&sheets->arena);
+    sheets->SpecialShop.detailById = hashmap_create(sheets->SpecialShop.count, allocator);
+    sheets->SpecialShop.details = arena_new(&sheets->arena, struct ShopDetails, sheets->SpecialShop.count);
+    for (int i=0; i < sheets->SpecialShop.count; i++) {
+        struct SpecialShop *shop = &sheets->SpecialShop.rows[i];
+
+        sheets->SpecialShop.details[i] = (struct ShopDetails){
+            .specialShop = shop,
+            .currencies = struct_array(struct Item *, allocator),
+        };
+
+        hashmap_put(&sheets->SpecialShop.detailById, hashmap_hash32(shop->id), &sheets->SpecialShop.details[i]);
+
+        for (int i=0; i < countof(shop->inventory); i++) {
+            if (shop->inventory[i].itemIds[0]) {
+                sheets->SpecialShop.details[i].inventoryCount++;
+                for (int c=0; c < 3; c ++) {
+                    int_fast32_t currencyId = shop->inventory[i].currencyItemIds[c];
+                    if (currencyId) {
+                        struct Item *item = hashmap_get(&sheets->Item.byId, hashmap_hash32(currencyId));
+                        array_append(sheets->SpecialShop.details[i].currencies, item);
+                    }
+                }
+            }
+        }
+    }
 }
 
 

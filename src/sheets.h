@@ -76,6 +76,9 @@ struct sheets {
         struct SpecialShop *rows;
         size_t count;
         struct hashmap byId;
+
+        struct ShopDetails *details;
+        struct hashmap detailById;
     } SpecialShop;
 
     struct {
@@ -89,6 +92,8 @@ struct sheets {
         size_t count;
         struct hashmap byId;
     } CustomTalk;
+
+
 };
 
 
@@ -96,6 +101,7 @@ void sheets_init(struct sheets *sheets, struct allocator *allocator);
 void sheets_cleanup(struct sheets *sheets);
 bool sheets_build_from_csvs(struct sheets *sheets, struct string csv_directory_path);
 void sheets_build_indices(struct sheets *sheets);
+void build_shop_details(struct sheets *sheets);
 
 bool sheets_save_datfile(struct sheets *sheets, struct string datfile_path);
 bool sheets_load_datfile(struct sheets *sheets, struct string datfile_path, struct arena scratch);

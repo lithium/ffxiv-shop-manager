@@ -158,7 +158,7 @@ struct NpcDetails {
 struct ShopDetails {
     struct SpecialShop *specialShop;
     struct ENpc **npcs;
-    size_t inventory_count;
+    size_t inventoryCount;
     struct Item **currencies;
 };
 
